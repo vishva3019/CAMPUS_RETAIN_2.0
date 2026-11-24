@@ -46,17 +46,19 @@ def create_college(name, slug, domains, actor=None, **fields):
 
 
 def platform_overview():
-    colleges = College.query.order_by(College.created_at.desc()).all()
-    students = dict(db.session.query(User.college_id, func.count(User.id)).group_by(User.college_id).all())
-    items = dict(db.session.query(Item.college_id, func.count(Item.id))
-                 .filter(Item.status != ItemStatus.REMOVED).group_by(Item.college_id).all())
-    returned = dict(db.session.query(Item.college_id, func.count(Item.id))
-                    .filter(Item.status.in_((ItemStatus.CLAIMED, ItemStatus.RETURNED)))
-                    .group_by(Item.college_id).all())
-    admins = {}
-    for u in (User.query.join(User.role).filter_by(name=COLLEGE_ADMIN).order_by(User.email).all()):
-        admins.setdefault(u.college_id, []).append(u)
-    return dict(colleges=colleges, students=students, items=items, returned=returned, admins=admins)
+    from ..rls import rls_platform_context
+    with rls_platform_context(reason="platform_overview"):
+        colleges = College.query.order_by(College.created_at.desc()).all()
+        students = dict(db.session.query(User.college_id, func.count(User.id)).group_by(User.college_id).all())
+        items = dict(db.session.query(Item.college_id, func.count(Item.id))
+                     .filter(Item.status != ItemStatus.REMOVED).group_by(Item.college_id).all())
+        returned = dict(db.session.query(Item.college_id, func.count(Item.id))
+                        .filter(Item.status.in_((ItemStatus.CLAIMED, ItemStatus.RETURNED)))
+                        .group_by(Item.college_id).all())
+        admins = {}
+        for u in (User.query.join(User.role).filter_by(name=COLLEGE_ADMIN).order_by(User.email).all()):
+            admins.setdefault(u.college_id, []).append(u)
+        return dict(colleges=colleges, students=students, items=items, returned=returned, admins=admins)
 
 
 def invite_college_admin(college, email, actor=None):

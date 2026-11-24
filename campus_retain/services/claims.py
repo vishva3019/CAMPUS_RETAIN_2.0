@@ -144,8 +144,8 @@ def _send_pickup_code(claim, item, college, code, approved=False):
 
 def resend_pickup_code(user, claim_id):
     # A claim made through the network belongs to another college: read it across RLS.
-    from ..rls import rls_bypass
-    with rls_bypass():
+    from ..rls import rls_authorized_cross_college
+    with rls_authorized_cross_college(reason="resend_pickup_code", user=user):
         return _resend_pickup_code(user, claim_id)
 
 
@@ -220,8 +220,8 @@ def verify_pickup(staff, claim_id, code):
 
 
 def withdraw_claim(user, claim_id):
-    from ..rls import rls_bypass
-    with rls_bypass():
+    from ..rls import rls_authorized_cross_college
+    with rls_authorized_cross_college(reason="withdraw_claim", user=user):
         return _withdraw_claim(user, claim_id)
 
 
@@ -283,11 +283,11 @@ def reject_claim(reviewer, item_id, remarks):
 def send_pickup_reminders():
     """Remind students once about approved claims not collected after
     PICKUP_REMINDER_DAYS. Returns how many were sent. Run daily (cron or CLI)."""
-    from ..rls import rls_bypass
+    from ..rls import rls_system_job_context
     days = current_app.config["PICKUP_REMINDER_DAYS"]
     cutoff = utcnow() - timedelta(days=days)
     sent = 0
-    with rls_bypass():
+    with rls_system_job_context(job_name="pickup_reminders"):
         claims = (Claim.query.filter(Claim.status == ClaimStatus.APPROVED, Claim.reviewed_at <= cutoff,
                                      Claim.pickup_reminded_at.is_(None)).limit(500).all())
         for claim in claims:

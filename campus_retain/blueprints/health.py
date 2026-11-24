@@ -26,7 +26,7 @@ def cron_pickup_reminders():
     from flask import abort, current_app, jsonify, request
 
     from ..services.claims import send_pickup_reminders
-    secret = current_app.config.get("CRON_SECRET")
+    secret = (current_app.config.get("CRON_SECRET") or "").strip()
     given = request.headers.get("Authorization", "")
     if not secret or not hmac.compare_digest(given, f"Bearer {secret}"):
         abort(404)

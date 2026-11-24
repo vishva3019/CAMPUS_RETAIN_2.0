@@ -116,9 +116,10 @@ switches on row-level security). Then:
 
 1. **Database role for the app (row-level security).** Policies only bind a role that is
    not a superuser and has no `BYPASSRLS`. Neon's default owner role bypasses them, so
-   create a separate role for the running app and keep the owner for migrations:
+   create a separate role for the running app and keep the owner for migrations. The application
+   role must not own tables (migration owner owns them), ensuring RLS policies cannot be bypassed:
    ```sql
-   CREATE ROLE campus_retain_app LOGIN PASSWORD '<generate a long one>' NOBYPASSRLS;
+   CREATE ROLE campus_retain_app LOGIN PASSWORD '<generate a long one>' NOSUPERUSER NOBYPASSRLS;
    GRANT USAGE ON SCHEMA public TO campus_retain_app;
    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO campus_retain_app;
    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO campus_retain_app;

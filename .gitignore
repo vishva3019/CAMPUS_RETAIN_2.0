@@ -13,3 +13,4 @@ static/samples/
 
 # Page screenshots (local)
 screenshots/
+.backup/

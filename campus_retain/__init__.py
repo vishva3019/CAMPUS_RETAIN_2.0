@@ -72,6 +72,10 @@ def create_app(env_name=None, overrides=None):
         rls.capture_scope()
         rls.apply_scope()   # second isolation layer: PostgreSQL row-level security
 
+    @app.teardown_request
+    def _cleanup_rls(_exc=None):
+        rls.cleanup_request()
+
     @app.before_request
     def _maintenance():
         if not app.config.get("MAINTENANCE_MODE") or request.endpoint in MAINTENANCE_ALLOWED:

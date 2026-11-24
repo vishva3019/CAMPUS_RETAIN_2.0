@@ -98,8 +98,8 @@ def dashboard():
 @bp.route("/me")
 @college_member_required
 def activity():
-    from ..rls import rls_bypass
-    with rls_bypass():
+    from ..rls import rls_authorized_cross_college
+    with rls_authorized_cross_college(reason="student_activity"):
         return _activity()
 
 

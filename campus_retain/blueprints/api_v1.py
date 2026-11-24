@@ -194,8 +194,8 @@ def collection_points():
 @bp.route("/me/activity")
 @college_member_required
 def my_activity():
-    from ..rls import rls_bypass
-    with rls_bypass():   # network claims belong to other colleges; filtered by claimant below
+    from ..rls import rls_authorized_cross_college
+    with rls_authorized_cross_college(reason="api_my_activity"):   # network claims belong to other colleges; filtered by claimant below
         return _my_activity()
 
 
@@ -599,28 +599,30 @@ def admin_audit():
 @permission_required("platform.manage")
 def platform_stats():
     from ..models import User
-    month = func.date_trunc("month", User.created_at)
-    since = utcnow() - timedelta(days=365)
-    signups = [{"month": m.strftime("%Y-%m"), "accounts": n} for m, n in
-               db.session.query(month, func.count(User.id)).filter(User.created_at >= since)
-               .group_by(month).order_by(month).all() if m]
-    found = func.sum(db.case((Item.kind == ItemKind.FOUND, 1), else_=0))
-    recovered = func.sum(db.case((db.and_(Item.kind == ItemKind.FOUND,
-                                          Item.status.in_((ItemStatus.CLAIMED, ItemStatus.RETURNED))), 1), else_=0))
-    per_college = []
-    for cid, name, n_found, n_rec in (db.session.query(College.id, College.name, found, recovered)
-                                      .outerjoin(Item, db.and_(Item.college_id == College.id,
-                                                               Item.status != ItemStatus.REMOVED))
-                                      .group_by(College.id, College.name).order_by(College.name).all()):
-        n_found, n_rec = int(n_found or 0), int(n_rec or 0)
-        per_college.append({"college_id": cid, "name": name, "found": n_found, "recovered": n_rec,
-                            "recovery_rate": round(n_rec / n_found, 4) if n_found else None})
-    total_found = sum(c["found"] for c in per_college)
-    total_rec = sum(c["recovered"] for c in per_college)
-    return jsonify({"signups_by_month": signups, "colleges": per_college,
-                    "totals": {"found": total_found, "recovered": total_rec,
-                               "recovery_rate": round(total_rec / total_found, 4) if total_found else None,
-                               "accounts": User.query.count()}})
+    from ..rls import rls_platform_context
+    with rls_platform_context(reason="platform_stats"):
+        month = func.date_trunc("month", User.created_at)
+        since = utcnow() - timedelta(days=365)
+        signups = [{"month": m.strftime("%Y-%m"), "accounts": n} for m, n in
+                   db.session.query(month, func.count(User.id)).filter(User.created_at >= since)
+                   .group_by(month).order_by(month).all() if m]
+        found = func.sum(db.case((Item.kind == ItemKind.FOUND, 1), else_=0))
+        recovered = func.sum(db.case((db.and_(Item.kind == ItemKind.FOUND,
+                                              Item.status.in_((ItemStatus.CLAIMED, ItemStatus.RETURNED))), 1), else_=0))
+        per_college = []
+        for cid, name, n_found, n_rec in (db.session.query(College.id, College.name, found, recovered)
+                                          .outerjoin(Item, db.and_(Item.college_id == College.id,
+                                                                   Item.status != ItemStatus.REMOVED))
+                                          .group_by(College.id, College.name).order_by(College.name).all()):
+            n_found, n_rec = int(n_found or 0), int(n_rec or 0)
+            per_college.append({"college_id": cid, "name": name, "found": n_found, "recovered": n_rec,
+                                "recovery_rate": round(n_rec / n_found, 4) if n_found else None})
+        total_found = sum(c["found"] for c in per_college)
+        total_rec = sum(c["recovered"] for c in per_college)
+        return jsonify({"signups_by_month": signups, "colleges": per_college,
+                        "totals": {"found": total_found, "recovered": total_rec,
+                                   "recovery_rate": round(total_rec / total_found, 4) if total_found else None,
+                                   "accounts": User.query.count()}})
 
 
 @bp.route("/platform/audit")
@@ -780,8 +782,8 @@ def _plan_allows(college, feature):
 @college_member_required
 @permission_required("claims.submit")
 def network_items():
-    from ..rls import rls_bypass
-    with rls_bypass():   # deliberate, redacted cross-college read
+    from ..rls import rls_authorized_cross_college
+    with rls_authorized_cross_college(reason="network_items"):   # deliberate, redacted cross-college read
         return _network_items()
 
 
@@ -819,8 +821,8 @@ def network_claim():
         claim = submit_network_claim(g.user, item_id, student_id, str(data.get("phone") or "").strip()[:20], proof)
     except ClaimError as exc:
         return _err(str(exc), exc.status)
-    from ..rls import rls_bypass
-    with rls_bypass():   # the item belongs to another college
+    from ..rls import rls_authorized_cross_college
+    with rls_authorized_cross_college(reason="network_claim_finder_note"):   # the item belongs to another college
         finder = finder_note(claim.item)
     return jsonify({"status": "success", "finder": finder})
 

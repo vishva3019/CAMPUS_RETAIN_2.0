@@ -6,7 +6,7 @@ which is wiped at the start of each test.
 import os
 
 import pytest
-from flask_migrate import upgrade
+from flask_migrate import downgrade, upgrade
 from sqlalchemy import create_engine, inspect, text
 from werkzeug.security import generate_password_hash
 
@@ -127,3 +127,67 @@ def test_fresh_database_matches_models(mig_app):
         db_indexes = {i["name"] for i in insp.get_indexes(table.name)}
         model_indexes = {i.name for i in table.indexes}
         assert model_indexes <= db_indexes, (table.name, model_indexes - db_indexes)
+
+
+def test_0011_rls_hardening_downgrade_preserves_rls(mig_app):
+    from campus_retain.rls import RLS_TABLES
+
+    reset_database(with_legacy_data=False)
+    upgrade(revision="head")
+
+    # Set up restricted role to verify RLS enforcement
+    conn = db.session.connection()
+    conn.execute(text("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'campus_retain_mig_role') "
+                      "THEN CREATE ROLE campus_retain_mig_role LOGIN NOSUPERUSER NOBYPASSRLS; END IF; END $$"))
+    conn.execute(text("GRANT USAGE ON SCHEMA public TO campus_retain_mig_role"))
+    conn.execute(text("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO campus_retain_mig_role"))
+    conn.execute(text("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO campus_retain_mig_role"))
+
+    # Create 2 colleges and items under migration role
+    conn.execute(text("INSERT INTO college (name, slug, status) VALUES ('College A', 'col-a', 'active'), ('College B', 'col-b', 'active')"))
+    c_a, c_b = conn.execute(text("SELECT id FROM college ORDER BY id")).scalars().all()
+    conn.execute(text("INSERT INTO item (name, college_id, status, kind) VALUES ('Item A', :ca, 'Available', 'found'), ('Item B', :cb, 'Available', 'found')"),
+                 {"ca": c_a, "cb": c_b})
+    db.session.commit()
+
+    # Roll back from 0011 to 0010
+    downgrade(revision="0010_pickup_reminders")
+
+    # Confirm RLS is still ENABLED and FORCED on all tables after downgrade
+    conn = db.session.connection()
+    for table in RLS_TABLES:
+        row = conn.execute(
+            text("SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = :t"),
+            {"t": table}
+        ).fetchone()
+        assert row is not None, f"Table {table} missing from pg_class"
+        relrowsecurity, relforcerowsecurity = row
+        assert relrowsecurity is True, f"RLS disabled on {table} during downgrade!"
+        assert relforcerowsecurity is True, f"FORCE RLS disabled on {table} during downgrade!"
+
+    # Verify tenant isolation under restricted non-owner role after downgrade:
+    # An empty or missing tenant scope MUST return 0 rows (fail-closed, never fail-open).
+    from sqlalchemy.engine import make_url
+    role_url = make_url(MIG_URL).set(username="campus_retain_mig_role", password=None)
+    restricted_engine = create_engine(role_url.render_as_string(hide_password=False))
+    try:
+        # 1. Unscoped / missing tenant context returns zero rows
+        with restricted_engine.begin() as rconn:
+            assert rconn.execute(text("SELECT count(*) FROM item")).scalar() == 0
+
+        # 2. Scope for College A returns ONLY College A rows
+        with restricted_engine.begin() as rconn:
+            rconn.execute(text("SELECT set_config('app.college_id', :cid, true)"), {"cid": str(c_a)})
+            items = rconn.execute(text("SELECT name FROM item")).scalars().all()
+            assert items == ["Item A"]
+
+        # 3. Scope for College B returns ONLY College B rows
+        with restricted_engine.begin() as rconn:
+            rconn.execute(text("SELECT set_config('app.college_id', :cid, true)"), {"cid": str(c_b)})
+            items = rconn.execute(text("SELECT name FROM item")).scalars().all()
+            assert items == ["Item B"]
+    finally:
+        restricted_engine.dispose()
+
+    # Re-upgrade to head (0011)
+    upgrade(revision="head")

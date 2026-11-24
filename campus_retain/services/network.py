@@ -47,8 +47,8 @@ def network_item_json(item):
 
 
 def submit_network_claim(user, item_id, student_id, phone, proof):
-    from ..rls import rls_bypass
-    with rls_bypass():
+    from ..rls import rls_authorized_cross_college
+    with rls_authorized_cross_college(reason="submit_network_claim", user=user):
         return _submit_network_claim(user, item_id, student_id, phone, proof)
 
 
