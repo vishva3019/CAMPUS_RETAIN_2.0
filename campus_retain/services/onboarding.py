@@ -44,7 +44,9 @@ def normalize_email(raw):
 
 def signup_colleges():
     """Colleges shown on the public screens: active and chosen by the platform admin."""
-    return (College.query.filter_by(status=CollegeStatus.ACTIVE, listed_on_signup=True)
+    from sqlalchemy.orm import selectinload
+    return (College.query.options(selectinload(College.domains))
+            .filter_by(status=CollegeStatus.ACTIVE, listed_on_signup=True)
             .order_by(College.name).all())
 
 

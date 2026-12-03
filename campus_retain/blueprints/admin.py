@@ -1,8 +1,9 @@
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
-from sqlalchemy.orm import selectinload
+from sqlalchemy import case, func
+from sqlalchemy.orm import joinedload, selectinload
 
 from ..extensions import db
-from ..models import Campus, Claim, CollectionPoint, Item, ItemKind, ItemStatus
+from ..models import Campus, Claim, CollectionPoint, Item, ItemKind, ItemStatus, User
 from ..security import college_member_required, permission_required, tenant_query
 from ..services.audit import audit
 
@@ -32,7 +33,12 @@ def admin_items_query(args):
     query = (tenant_query(Item).filter(Item.status.in_(STATUS_FILTERS[status_key]), Item.kind == kind)
              .options(selectinload(Item.claims).joinedload(Claim.reviewed_by),
                       selectinload(Item.claims).joinedload(Claim.collected_by),
-                      selectinload(Item.images), selectinload(Item.reported_by)))
+                      selectinload(Item.claims).joinedload(Claim.claimant).joinedload(User.college),
+                      selectinload(Item.images),
+                      joinedload(Item.reported_by),
+                      joinedload(Item.campus),
+                      joinedload(Item.event),
+                      joinedload(Item.collection_point).joinedload(CollectionPoint.campus)))
     q = args.get("q", "").strip()[:100]
     relevance = None
     if q:
@@ -52,11 +58,22 @@ def admin_items_query(args):
 
 
 def admin_counts():
-    counts = {s: tenant_query(Item).filter(Item.status == s, Item.kind == ItemKind.FOUND).count()
-              for s in (ItemStatus.AVAILABLE, ItemStatus.PENDING, ItemStatus.CLAIMED)}
-    counts["lost"] = tenant_query(Item).filter(Item.kind == ItemKind.LOST,
-                                               Item.status == ItemStatus.AVAILABLE).count()
-    return counts
+    row = (
+        tenant_query(Item)
+        .with_entities(
+            func.sum(case(((Item.kind == ItemKind.FOUND) & (Item.status == ItemStatus.AVAILABLE), 1), else_=0)),
+            func.sum(case(((Item.kind == ItemKind.FOUND) & (Item.status == ItemStatus.PENDING), 1), else_=0)),
+            func.sum(case(((Item.kind == ItemKind.FOUND) & (Item.status == ItemStatus.CLAIMED), 1), else_=0)),
+            func.sum(case(((Item.kind == ItemKind.LOST) & (Item.status == ItemStatus.AVAILABLE), 1), else_=0)),
+        )
+        .one()
+    )
+    return {
+        ItemStatus.AVAILABLE: int(row[0] or 0),
+        ItemStatus.PENDING: int(row[1] or 0),
+        ItemStatus.CLAIMED: int(row[2] or 0),
+        "lost": int(row[3] or 0),
+    }
 
 
 def create_collection_point(college, form, actor=None):

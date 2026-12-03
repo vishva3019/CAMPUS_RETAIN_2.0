@@ -48,6 +48,65 @@ def send_email(to, subject, body, college=None):
         return False
 
 
+def send_bulk_emails(recipients, subject, body, college=None, batch_size=50):
+    """Send the same email individually to many recipients over a single SMTP TLS connection.
+
+    Returns ``(sent_count, total_unique_recipients)``. Never raises into request handlers.
+    """
+    unique = []
+    seen = set()
+    for addr in recipients or ():
+        clean = (addr or "").strip().lower()
+        if clean and "@" in clean and clean not in seen:
+            seen.add(clean)
+            unique.append(clean)
+
+    total = len(unique)
+    if total == 0:
+        return 0, 0
+
+    cfg = current_app.config
+    from_name = (college.mail_from_name or college.display_name) if college else cfg["MAIL_DEFAULT_FROM_NAME"]
+    backend = cfg["MAIL_BACKEND"]
+
+    if backend == "memory":
+        box = outbox()
+        for to in unique:
+            box.append({"to": to, "subject": subject, "body": body, "from_name": from_name})
+        return total, total
+
+    if backend == "console":
+        current_app.logger.info("BULK EMAIL count=%d subject=%s\n%s", total, subject, body)
+        return total, total
+
+    if not cfg.get("MAIL_USERNAME") or not cfg.get("MAIL_PASSWORD"):
+        current_app.logger.warning("Bulk email not sent (MAIL_USERNAME/MAIL_PASSWORD missing): %s", subject)
+        return 0, total
+
+    sent = 0
+    for idx in range(0, total, batch_size):
+        chunk = unique[idx:idx + batch_size]
+        try:
+            with smtplib.SMTP(cfg["MAIL_SERVER"], cfg["MAIL_PORT"], timeout=15) as server:
+                server.starttls()
+                server.login(cfg["MAIL_USERNAME"], cfg["MAIL_PASSWORD"])
+                for to in chunk:
+                    try:
+                        msg = MIMEText(body, _charset="utf-8")
+                        msg["Subject"] = subject
+                        msg["From"] = formataddr((from_name, cfg["MAIL_USERNAME"]))
+                        msg["To"] = to
+                        if college and college.contact_email:
+                            msg["Reply-To"] = college.contact_email
+                        server.send_message(msg)
+                        sent += 1
+                    except Exception:
+                        current_app.logger.exception("Bulk email delivery failed for recipient=%s", to)
+        except Exception:
+            current_app.logger.exception("Bulk SMTP connection failed for subject=%s", subject)
+    return sent, total
+
+
 def normalize_phone(raw):
     if not raw:
         return None

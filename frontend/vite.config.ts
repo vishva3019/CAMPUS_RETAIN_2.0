@@ -8,7 +8,21 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   base: "/app/",
   plugins: [react(), tailwindcss()],
-  build: { outDir: "../static/app", emptyOutDir: true, sourcemap: false },
+  build: {
+    outDir: "../static/app",
+    emptyOutDir: true,
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "vendor-react": ["react", "react-dom", "react-router"],
+          "vendor-icons": ["lucide-react"],
+          "vendor-motion": ["motion"],
+          "vendor-leaflet": ["leaflet"],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

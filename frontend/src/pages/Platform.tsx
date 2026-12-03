@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Building2 } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Building2, ExternalLink, Mail, Wrench } from "lucide-react";
 import { api } from "../lib/api";
 import { dateLabel, plural } from "../lib/format";
 import { useFetch } from "../lib/useFetch";
@@ -67,6 +67,148 @@ function CollegeRow({ c, statuses, reload }: { c: College; statuses: string[]; r
 
 interface Stats { colleges: { college_id: number; name: string; found: number; recovered: number; recovery_rate: number | null }[]; totals: { found: number; recovered: number; recovery_rate: number | null; accounts: number } }
 
+interface MaintenanceCfg {
+  enabled: boolean;
+  title: string;
+  message: string;
+  start_at: string;
+  end_at: string;
+  timezone_label: string;
+  window_label?: string;
+  last_notified_at?: string | null;
+  last_notified_count?: number;
+}
+
+function MaintenancePanel() {
+  const toast = useToast();
+  const { data, reload } = useFetch<{ maintenance: MaintenanceCfg; active_users: number }>("/api/v1/platform/maintenance");
+  const [enabled, setEnabled] = useState(false);
+  const [title, setTitle] = useState("Scheduled Server Maintenance");
+  const [message, setMessage] = useState("");
+  const [startAt, setStartAt] = useState("");
+  const [endAt, setEndAt] = useState("");
+  const [tz, setTz] = useState("IST");
+  const [notifyUsers, setNotifyUsers] = useState(true);
+  const [busy, setBusy] = useState<"save" | "notify" | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!data?.maintenance) return;
+    const m = data.maintenance;
+    setEnabled(!!m.enabled);
+    setTitle(m.title || "Scheduled Server Maintenance");
+    setMessage(m.message || "");
+    setStartAt(m.start_at || "");
+    setEndAt(m.end_at || "");
+    setTz(m.timezone_label || "IST");
+  }, [data]);
+
+  async function save(nextEnabled: boolean, sendMail: boolean) {
+    setBusy("save");
+    setErr(null);
+    try {
+      const res = await api.post<{ maintenance: MaintenanceCfg; notified: number; total_users: number }>(
+        "/api/v1/platform/maintenance",
+        { enabled: nextEnabled, title, message, start_at: startAt, end_at: endAt, timezone_label: tz, notify_users: sendMail },
+      );
+      setEnabled(res.maintenance.enabled);
+      const base = res.maintenance.enabled ? "Maintenance page enabled." : "Maintenance mode disabled — site is live.";
+      toast(sendMail ? `${base} Sent notice email to ${res.notified}/${res.total_users} user(s).` : base);
+      reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function notifyOnly() {
+    setBusy("notify");
+    setErr(null);
+    try {
+      const res = await api.post<{ notified: number; total_users: number }>(
+        "/api/v1/platform/maintenance/notify",
+        { enabled, title, message, start_at: startAt, end_at: endAt, timezone_label: tz },
+      );
+      toast(`Sent maintenance email to ${res.notified}/${res.total_users} active user(s).`);
+      reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Card className="mt-6 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Wrench className="size-4 text-brand-600" aria-hidden />
+            <h2 className="font-semibold">Maintenance Page &amp; User Broadcast</h2>
+            <Badge status={enabled ? "Pending" : "Available"} label={enabled ? "Maintenance Active" : "Site Live"} />
+          </div>
+          <p className="mt-1 text-xs text-stone-500">
+            Show the interactive status &amp; countdown page to students during updates and email all {data?.active_users ?? "active"} active users with the exact window.
+          </p>
+        </div>
+        <a href="/platform/maintenance/preview" target="_blank" rel="noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800">
+          Preview page <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-3">
+        <Field label="From (start time)">
+          <Input type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} />
+        </Field>
+        <Field label="To (expected end time)">
+          <Input type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)} />
+        </Field>
+        <Field label="Timezone">
+          <select value={tz} onChange={(e) => setTz(e.target.value)} className={inputCls}>
+            {["IST", "UTC", "GMT", "EST", "PST"].map((z) => <option key={z} value={z}>{z}</option>)}
+          </select>
+        </Field>
+        <div className="md:col-span-3">
+          <Field label="Headline">
+            <Input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="Scheduled Server Maintenance" />
+          </Field>
+        </div>
+        <div className="md:col-span-3">
+          <Field label="Maintenance details (shown on the page and in user emails)">
+            <Textarea rows={2} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} />
+          </Field>
+        </div>
+      </div>
+
+      <label className="mt-4 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-stone-700 dark:text-stone-300">
+        <input type="checkbox" checked={notifyUsers} onChange={(e) => setNotifyUsers(e.target.checked)} className="size-4 accent-brand-600" />
+        Email all active users about this maintenance window when enabling / saving
+      </label>
+
+      {data?.maintenance?.last_notified_at && (
+        <p className="mt-1.5 text-[11px] text-stone-500">
+          Last broadcast: {dateLabel(data.maintenance.last_notified_at)} ({plural(data.maintenance.last_notified_count ?? 0, "user")})
+        </p>
+      )}
+      {err && <div className="mt-3"><ErrorNote message={err} /></div>}
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button busy={busy === "save"} variant={enabled ? "secondary" : "primary"} onClick={() => save(!enabled, !enabled && notifyUsers)}>
+          {enabled ? "Disable maintenance (Go Live)" : "Enable maintenance page"}
+        </Button>
+        <Button busy={busy === "save"} variant="secondary" onClick={() => save(enabled, notifyUsers)}>
+          Save schedule
+        </Button>
+        <Button busy={busy === "notify"} variant="secondary" onClick={notifyOnly}>
+          <Mail className="size-3.5" aria-hidden /> Send notice email now
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
 export function Platform() {
   const toast = useToast();
   const { data, error, loading, reload } = useFetch<Data>("/api/v1/platform/colleges");
@@ -96,6 +238,7 @@ export function Platform() {
   return (
     <div>
       <h1 className="text-2xl font-bold">Colleges</h1>
+      <MaintenancePanel />
       <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         {[["Colleges", t?.colleges], ["Active", t?.active], ["Awaiting approval", t?.pending], ["Accounts", t?.accounts]].map(([l, v]) => (
           <Card key={l as string} className="p-4"><div className="text-2xl font-bold">{(v as number | undefined) ?? "–"}</div><div className="text-xs font-medium text-stone-500">{l}</div></Card>

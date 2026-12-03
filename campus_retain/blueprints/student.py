@@ -36,7 +36,10 @@ def visible_items_query(kind=ItemKind.FOUND):
     reports: only those still open. Secret details are never rendered on student pages."""
     statuses = ItemStatus.VISIBLE if kind == ItemKind.FOUND else (ItemStatus.AVAILABLE,)
     query = (tenant_query(Item).filter(Item.kind == kind, Item.status.in_(statuses))
-             .options(selectinload(Item.images), joinedload(Item.collection_point)))
+             .options(selectinload(Item.images),
+                      joinedload(Item.collection_point).joinedload(CollectionPoint.campus),
+                      joinedload(Item.campus),
+                      joinedload(Item.event)))
     q = request.args.get("q", "").strip()[:100]
     relevance = None
     if q:

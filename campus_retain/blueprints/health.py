@@ -17,6 +17,28 @@ def healthz():
         return jsonify({"status": "degraded", "database": "unreachable"}), 503
 
 
+@bp.route("/maintenance-status")
+@limiter.exempt
+def maintenance_status():
+    """Public polling endpoint used by the interactive maintenance page to auto-resume."""
+    from ..models import utcnow
+    from ..services.maintenance import get_maintenance_settings, is_maintenance_active
+
+    cfg = get_maintenance_settings()
+    resp = jsonify({
+        "active": is_maintenance_active(current_app),
+        "title": cfg["title"],
+        "message": cfg["message"],
+        "start_at": cfg["start_at"],
+        "end_at": cfg["end_at"],
+        "timezone_label": cfg["timezone_label"],
+        "window_label": cfg.get("window_label", ""),
+        "server_time": utcnow().isoformat() + "Z",
+    })
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @bp.route("/internal/cron/pickup-reminders", methods=["GET", "POST"])
 def cron_pickup_reminders():
     """Daily job (Vercel Cron). Needs "Authorization: Bearer <CRON_SECRET>"; disabled when

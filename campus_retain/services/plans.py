@@ -42,14 +42,30 @@ def current_subscription(college):
 
 def effective_plan(college):
     """(plan key, subscription or None, note) for a college right now."""
+    from flask import g, has_app_context
+
+    if has_app_context():
+        cache = g.get("_effective_plan_cache")
+        if cache is not None and college.id in cache:
+            return cache[college.id]
+
     sub = current_subscription(college)
     if sub is None:
-        return "pilot", None, None
-    if sub.status == "cancelled":
-        return "free", sub, "The plan was cancelled."
-    if sub.current_period_end and sub.current_period_end < utcnow():
-        return "free", sub, f"The {PLANS.get(sub.plan, {}).get('label', sub.plan)} plan ended on {sub.current_period_end:%d %b %Y}."
-    return (sub.plan if sub.plan in PLANS else "free"), sub, None
+        res = ("pilot", None, None)
+    elif sub.status == "cancelled":
+        res = ("free", sub, "The plan was cancelled.")
+    elif sub.current_period_end and sub.current_period_end < utcnow():
+        res = ("free", sub, f"The {PLANS.get(sub.plan, {}).get('label', sub.plan)} plan ended on {sub.current_period_end:%d %b %Y}.")
+    else:
+        res = ((sub.plan if sub.plan in PLANS else "free"), sub, None)
+
+    if has_app_context():
+        cache = g.get("_effective_plan_cache")
+        if cache is None:
+            cache = {}
+            g._effective_plan_cache = cache
+        cache[college.id] = res
+    return res
 
 
 def feature_allowed(college, feature):
@@ -86,6 +102,9 @@ def assign_plan(college, plan, status, period_end, reference, actor):
     audit("plan.assigned", sub, college_id=college.id, actor=actor, plan=plan, status=status,
           period_end=period_end.date().isoformat() if period_end else None, reference=sub.external_ref)
     db.session.commit()
+    from flask import g, has_app_context
+    if has_app_context() and g.get("_effective_plan_cache"):
+        g._effective_plan_cache.pop(college.id, None)
     return sub
 
 

@@ -109,7 +109,10 @@ def items():
 def item_detail(item_id):
     """One item as students see it (never the private detail or the reporter's contact)."""
     item = (tenant_query(Item).filter(Item.id == item_id, Item.status != ItemStatus.REMOVED)
-            .options(selectinload(Item.images), joinedload(Item.collection_point)).first())
+            .options(selectinload(Item.images),
+                     joinedload(Item.collection_point).joinedload(CollectionPoint.campus),
+                     joinedload(Item.campus),
+                     joinedload(Item.event)).first())
     if item is None or (item.kind == ItemKind.LOST and item.status != ItemStatus.AVAILABLE
                         and item.reported_by_id != g.user.id):
         return _err("That item isn't available any more.", 404)
@@ -202,12 +205,17 @@ def my_activity():
 def _my_activity():
     user = g.user
     claims = (Claim.query.filter_by(claimant_id=user.id)
-              .options(joinedload(Claim.item).joinedload(Item.collection_point),
-                       joinedload(Claim.item).selectinload(Item.images))
+              .options(joinedload(Claim.item).joinedload(Item.collection_point).joinedload(CollectionPoint.campus),
+                       joinedload(Claim.item).selectinload(Item.images),
+                       joinedload(Claim.item).joinedload(Item.college),
+                       joinedload(Claim.item).joinedload(Item.reported_by))
               .order_by(Claim.timestamp.desc()).limit(100).all())
     reports = (Item.query.filter(Item.reported_by_id == user.id, Item.college_id == user.college_id,
                                  Item.status != ItemStatus.REMOVED)
-               .options(selectinload(Item.images), joinedload(Item.collection_point))
+               .options(selectinload(Item.images),
+                        joinedload(Item.collection_point).joinedload(CollectionPoint.campus),
+                        joinedload(Item.campus),
+                        joinedload(Item.event))
                .order_by(Item.date_found.desc()).limit(100).all())
     return jsonify({"claims": [my_claim_json(c, c.item.college) for c in claims],
                     "reports": [item_json(i) for i in reports]})
@@ -499,6 +507,79 @@ def platform_invite_admin(college_id):
         db.session.rollback()
         return _err(str(exc))
     return jsonify({"status": "success", "email": user.email})
+
+
+@bp.route("/platform/maintenance", methods=["GET", "POST"])
+@permission_required("platform.manage")
+def platform_maintenance():
+    """Get or update DB-backed maintenance mode settings, optionally emailing all active users."""
+    from ..models import User
+    from ..rls import rls_platform_context
+    from ..services.maintenance import get_maintenance_settings, update_maintenance_settings
+
+    if request.method == "GET":
+        with rls_platform_context(reason="maintenance_read"):
+            active_users = db.session.query(func.count(User.id)).filter(User.is_active.is_(True)).scalar() or 0
+        return jsonify({
+            "maintenance": get_maintenance_settings(force_refresh=True),
+            "active_users": active_users,
+        })
+
+    f = request.get_json(silent=True) or {}
+    enabled = f.get("enabled")
+    if not isinstance(enabled, bool):
+        return _err("Specify whether maintenance mode should be enabled.")
+    try:
+        updated, sent, total = update_maintenance_settings(
+            enabled=enabled,
+            title=f.get("title"),
+            message=f.get("message"),
+            start_at=f.get("start_at", ""),
+            end_at=f.get("end_at", ""),
+            timezone_label=f.get("timezone_label", "IST"),
+            actor=g.user,
+            notify_users=bool(f.get("notify_users")),
+        )
+    except ValueError as exc:
+        db.session.rollback()
+        return _err(str(exc))
+    return jsonify({
+        "status": "success",
+        "maintenance": updated,
+        "notified": sent,
+        "total_users": total,
+    })
+
+
+@bp.route("/platform/maintenance/notify", methods=["POST"])
+@permission_required("platform.manage")
+def platform_maintenance_notify():
+    """Broadcast a scheduled maintenance notice email to all active users."""
+    from ..services.maintenance import (get_maintenance_settings, notify_all_users_maintenance,
+                                        update_maintenance_settings)
+
+    f = request.get_json(silent=True) or {}
+    current = get_maintenance_settings(force_refresh=True)
+    # Persist updated schedule/message first if supplied in the payload
+    if any(k in f for k in ("title", "message", "start_at", "end_at", "timezone_label")):
+        try:
+            current, sent, total = update_maintenance_settings(
+                enabled=bool(f.get("enabled", current["enabled"])),
+                title=f.get("title", current["title"]),
+                message=f.get("message", current["message"]),
+                start_at=f.get("start_at", current["start_at"]),
+                end_at=f.get("end_at", current["end_at"]),
+                timezone_label=f.get("timezone_label", current["timezone_label"]),
+                actor=g.user,
+                notify_users=True,
+            )
+        except ValueError as exc:
+            db.session.rollback()
+            return _err(str(exc))
+    else:
+        sent, total = notify_all_users_maintenance(settings=current, actor=g.user)
+        current = get_maintenance_settings(force_refresh=True)
+    return jsonify({"status": "success", "maintenance": current, "notified": sent, "total_users": total})
 
 
 # ---------------------------------------------------------------- analytics (Phase 4)

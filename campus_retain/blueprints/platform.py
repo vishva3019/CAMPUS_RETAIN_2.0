@@ -46,15 +46,26 @@ def create_college(name, slug, domains, actor=None, **fields):
 
 
 def platform_overview():
+    from sqlalchemy import case
+    from sqlalchemy.orm import selectinload
+
     from ..rls import rls_platform_context
     with rls_platform_context(reason="platform_overview"):
-        colleges = College.query.order_by(College.created_at.desc()).all()
+        colleges = (College.query.options(selectinload(College.domains))
+                    .order_by(College.created_at.desc()).all())
         students = dict(db.session.query(User.college_id, func.count(User.id)).group_by(User.college_id).all())
-        items = dict(db.session.query(Item.college_id, func.count(Item.id))
-                     .filter(Item.status != ItemStatus.REMOVED).group_by(Item.college_id).all())
-        returned = dict(db.session.query(Item.college_id, func.count(Item.id))
-                        .filter(Item.status.in_((ItemStatus.CLAIMED, ItemStatus.RETURNED)))
-                        .group_by(Item.college_id).all())
+        item_rows = (
+            db.session.query(
+                Item.college_id,
+                func.count(Item.id),
+                func.sum(case((Item.status.in_((ItemStatus.CLAIMED, ItemStatus.RETURNED)), 1), else_=0)),
+            )
+            .filter(Item.status != ItemStatus.REMOVED)
+            .group_by(Item.college_id)
+            .all()
+        )
+        items = {cid: int(cnt or 0) for cid, cnt, _ in item_rows}
+        returned = {cid: int(ret or 0) for cid, _, ret in item_rows}
         admins = {}
         for u in (User.query.join(User.role).filter_by(name=COLLEGE_ADMIN).order_by(User.email).all()):
             admins.setdefault(u.college_id, []).append(u)
@@ -96,7 +107,48 @@ def change_college_status(college, status, actor=None):
 @bp.route("/")
 @permission_required("platform.manage")
 def home():
-    return render_template("platform.html", statuses=CollegeStatus.ALL, **platform_overview())
+    from ..services.maintenance import get_maintenance_settings
+    return render_template("platform.html", statuses=CollegeStatus.ALL,
+                           maintenance=get_maintenance_settings(force_refresh=True),
+                           **platform_overview())
+
+
+@bp.route("/maintenance/preview")
+@permission_required("platform.manage")
+def maintenance_preview():
+    from ..services.maintenance import get_maintenance_settings
+    return render_template("maintenance.html",
+                           maintenance=get_maintenance_settings(force_refresh=True),
+                           preview_mode=True)
+
+
+@bp.route("/maintenance", methods=["POST"])
+@permission_required("platform.manage")
+def save_maintenance():
+    from ..services.maintenance import update_maintenance_settings
+    f = request.form
+    enabled = f.get("enabled") == "1"
+    notify_users = f.get("notify_users") == "1"
+    try:
+        updated, sent, total = update_maintenance_settings(
+            enabled=enabled,
+            title=f.get("title"),
+            message=f.get("message"),
+            start_at=f.get("start_at", ""),
+            end_at=f.get("end_at", ""),
+            timezone_label=f.get("timezone_label", "IST"),
+            actor=g.user,
+            notify_users=notify_users,
+        )
+    except ValueError as exc:
+        db.session.rollback()
+        flash(str(exc), "error")
+        return redirect(url_for(".home"))
+    msg = f"Maintenance mode {'enabled' if updated['enabled'] else 'disabled'}."
+    if notify_users:
+        msg += f" Sent maintenance email to {sent}/{total} active user(s)."
+    flash(msg, "success")
+    return redirect(url_for(".home"))
 
 
 @bp.route("/colleges", methods=["POST"])

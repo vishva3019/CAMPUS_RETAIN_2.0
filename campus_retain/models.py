@@ -90,9 +90,9 @@ class College(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
 
-    domains = db.relationship("CollegeDomain", backref="college", lazy="selectin",
+    domains = db.relationship("CollegeDomain", backref="college", lazy="select",
                               cascade="all, delete-orphan", order_by="CollegeDomain.domain")
-    campuses = db.relationship("Campus", backref="college", lazy="selectin",
+    campuses = db.relationship("Campus", backref="college", lazy="select",
                                order_by="Campus.name")
 
     @property
@@ -296,7 +296,8 @@ class Item(db.Model):
     category = db.Column(db.String(50))
     location = db.Column(db.String(150))
     secret_detail = db.Column(db.Text)            # visible to staff only, never to claimants
-    image_data = db.Column(db.Text)               # 2.0 base64 photo; replaced by ItemImage in Phase 2
+    image_data = db.deferred(db.Column(db.Text))  # 2.0 base64 photo; deferred so list queries stay small
+    has_legacy_image = db.column_property(db.func.coalesce(db.func.length(image_data), 0) > 0)
     status = db.Column(db.String(30), default=ItemStatus.AVAILABLE)
     date_found = db.Column(db.DateTime, default=utcnow)   # report timestamp in 2.0
 
@@ -329,7 +330,11 @@ class Item(db.Model):
 
     @property
     def has_photo(self):
-        return bool(self.images) or bool(self.image_data)
+        if self.images:
+            return True
+        if "image_data" in self.__dict__:
+            return bool(self.__dict__["image_data"])
+        return bool(self.has_legacy_image)
 
     @property
     def active_claim(self):

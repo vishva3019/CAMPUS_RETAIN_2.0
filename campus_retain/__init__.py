@@ -25,8 +25,11 @@ CSP = "; ".join([
     "object-src 'none'",
 ])
 
-MAINTENANCE_ALLOWED = {"static", "health.healthz", "tags.scan", "auth.login", "auth.admin_login", "auth.logout",
-                       "auth.forgot_password", "auth.verify_code", "auth.resend_code"}
+MAINTENANCE_ALLOWED = {
+    "static", "health.healthz", "health.maintenance_status", "tags.scan",
+    "auth.login", "auth.admin_login", "auth.logout",
+    "auth.forgot_password", "auth.verify_code", "auth.resend_code",
+}
 
 
 def create_app(env_name=None, overrides=None):
@@ -78,12 +81,26 @@ def create_app(env_name=None, overrides=None):
 
     @app.before_request
     def _maintenance():
-        if not app.config.get("MAINTENANCE_MODE") or request.endpoint in MAINTENANCE_ALLOWED:
+        if request.endpoint in MAINTENANCE_ALLOWED:
             return None
         user = g.get("user")
         if user is not None and (user.role and (user.role.is_platform or user.has_permission("claims.review"))):
             return None
-        return render_template("maintenance.html"), 503
+        from .services.maintenance import get_maintenance_settings, is_maintenance_active
+        if not is_maintenance_active(app):
+            return None
+        settings = get_maintenance_settings()
+        if request.path.startswith("/api/"):
+            resp = jsonify({
+                "error": settings.get("message") or "Scheduled maintenance in progress.",
+                "maintenance": settings,
+            })
+            resp.status_code = 503
+        else:
+            resp = app.make_response((render_template("maintenance.html", maintenance=settings), 503))
+        resp.headers["Retry-After"] = "300"
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
 
     @app.context_processor
     def _template_globals():

@@ -18,6 +18,20 @@ export function setCsrfToken(token: string) {
   csrfToken = token;
 }
 
+const getCache = new Map<string, { data: unknown; ts: number }>();
+export function readCachedGet<T>(url: string, maxAgeMs = 30_000): T | null {
+  const hit = getCache.get(url);
+  if (!hit || Date.now() - hit.ts > maxAgeMs) return null;
+  return hit.data as T;
+}
+export function writeCachedGet(url: string, data: unknown) {
+  if (getCache.size > 80) getCache.clear();
+  getCache.set(url, { data, ts: Date.now() });
+}
+export function clearGetCache() {
+  getCache.clear();
+}
+
 const FALLBACK: Record<number, string> = {
   400: "That request wasn't valid.",
   401: "Your session has ended. Please sign in again.",
@@ -60,7 +74,11 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 
 export const api = {
   get: <T>(url: string) => request<T>("GET", url),
-  post: <T = { status: string }>(url: string, body?: unknown) => request<T>("POST", url, body ?? {}),
+  post: async <T = { status: string }>(url: string, body?: unknown) => {
+    const res = await request<T>("POST", url, body ?? {});
+    clearGetCache();
+    return res;
+  },
 };
 
 export function qs(params: Record<string, string | number | undefined | null>) {

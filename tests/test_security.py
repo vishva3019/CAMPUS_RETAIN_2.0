@@ -117,3 +117,81 @@ def test_logged_in_pages_are_not_cached(client):
     login(client, "s@alpha.edu.in")
     assert client.get("/dashboard").headers["Cache-Control"] == "no-store"
     assert api_token(client)
+
+
+def test_platform_maintenance_toggle_schedule_preview_and_email_broadcast(app, new_client, outbox):
+    from campus_retain.extensions import db
+    from campus_retain.models import AuditLog
+
+    college = make_college()
+    make_user("s1@alpha.edu.in", college)
+    inactive = make_user("inactive@alpha.edu.in", college)
+    inactive.is_active = False
+    make_user("admin@alpha.edu.in", college, role="college_admin")
+    make_user("root@platform.test", None, role="platform_super_admin")
+    db.session.commit()
+
+    student, adm, root = new_client(), new_client(), new_client()
+    login(student, "s1@alpha.edu.in")
+    login(adm, "admin@alpha.edu.in", path="/admin_login")
+    login(root, "root@platform.test", path="/admin_login")
+    root_csrf = api_token(root)
+    adm_csrf = api_token(adm)
+
+    # Non-platform users cannot inspect, toggle, notify, or preview maintenance
+    assert student.get("/api/v1/platform/maintenance").status_code == 403
+    assert adm.post("/api/v1/platform/maintenance", headers={"X-CSRFToken": adm_csrf},
+                    json={"enabled": True}).status_code == 403
+    assert adm.get("/platform/maintenance/preview").status_code == 403
+
+    # Platform admin can preview the interactive maintenance page anytime
+    prev = root.get("/platform/maintenance/preview")
+    assert prev.status_code == 200 and b"Check Status Now" in prev.data
+
+    # Invalid window (end before start) is rejected
+    bad = root.post("/api/v1/platform/maintenance", headers={"X-CSRFToken": root_csrf}, json={
+        "enabled": True,
+        "start_at": "2026-12-03T23:30",
+        "end_at": "2026-12-03T22:30",
+    })
+    assert bad.status_code == 400
+
+    # Enable DB-backed maintenance mode with window + email broadcast to all active users
+    res = root.post("/api/v1/platform/maintenance", headers={"X-CSRFToken": root_csrf}, json={
+        "enabled": True,
+        "title": "Database & Speed Upgrade",
+        "message": "Upgrading database routing for faster search.",
+        "start_at": "2026-12-03T23:00",
+        "end_at": "2026-12-04T00:30",
+        "timezone_label": "IST",
+        "notify_users": True,
+    })
+    assert res.status_code == 200
+    body = res.get_json()
+    assert body["maintenance"]["enabled"] is True
+    assert body["notified"] == 3  # s1, admin, root (excludes inactive user)
+
+    # Verify broadcast email contains exact maintenance window and reason
+    sent_to = {m["to"] for m in outbox}
+    assert sent_to == {"s1@alpha.edu.in", "admin@alpha.edu.in", "root@platform.test"}
+    sample_mail = outbox[0]
+    assert "Database & Speed Upgrade" in sample_mail["subject"]
+    assert "03 Dec 2026, 11:00 PM IST" in sample_mail["body"]
+    assert "04 Dec 2026, 12:30 AM IST" in sample_mail["body"]
+
+    # Public /maintenance-status exposes active flag & window; student gets 503 HTML & JSON
+    st = student.get("/maintenance-status")
+    assert st.status_code == 200 and st.get_json()["active"] is True
+    assert student.get("/dashboard").status_code == 503
+    assert b"03 Dec 2026, 11:00 PM IST" in student.get("/dashboard").data
+    assert student.get("/api/v1/items").status_code == 503
+    assert adm.get("/admin").status_code == 200
+
+    # Disable maintenance -> students immediately regain access and status endpoint flips false
+    off = root.post("/api/v1/platform/maintenance", headers={"X-CSRFToken": root_csrf}, json={
+        "enabled": False,
+    })
+    assert off.status_code == 200 and off.get_json()["maintenance"]["enabled"] is False
+    assert student.get("/maintenance-status").get_json()["active"] is False
+    assert student.get("/dashboard").status_code == 200
+    assert AuditLog.query.filter_by(action="platform.maintenance_notified").count() == 1

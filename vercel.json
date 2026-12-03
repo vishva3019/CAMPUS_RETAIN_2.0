@@ -1,5 +1,6 @@
 {
   "builds": [{ "src": "app.py", "use": "@vercel/python" }],
+  "regions": ["sin1"],
   "routes": [{ "src": "/(.*)", "dest": "app.py" }],
   "crons": [{ "path": "/internal/cron/pickup-reminders", "schedule": "30 3 * * *" }]
 }

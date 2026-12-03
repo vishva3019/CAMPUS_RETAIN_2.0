@@ -122,8 +122,22 @@ def test_database_backend_keeps_2_0_behaviour(world, app):
     app.config["STORAGE_BACKEND"] = "database"
     try:
         resp = report(clients["s1@alpha"], files=[png_bytes()])
-        item = db.session.get(Item, resp.get_json()["id"])
+        item_id = resp.get_json()["id"]
+        item = db.session.get(Item, item_id)
         assert item.image_data.startswith("data:image/jpeg;base64,") and not item.images
+
+        # API JSON serves a lightweight cacheable /media/legacy-image URL instead of inline base64
+        listing = clients["s1@alpha"][0].get("/api/v1/items").get_json()["items"]
+        row = next(i for i in listing if i["id"] == item_id)
+        assert row["photos"] == [f"/media/legacy-image/{item_id}"]
+
+        img_resp = clients["s1@alpha"][0].get(f"/media/legacy-image/{item_id}")
+        assert img_resp.status_code == 200 and img_resp.mimetype == "image/jpeg"
+        assert "max-age=3600" in img_resp.headers["Cache-Control"]
+        etag = img_resp.headers["ETag"]
+        assert clients["s1@alpha"][0].get(f"/media/legacy-image/{item_id}", headers={"If-None-Match": etag}).status_code == 304
+        # Other college cannot fetch the image
+        assert clients["s9@beta"][0].get(f"/media/legacy-image/{item_id}").status_code == 404
     finally:
         app.config["STORAGE_BACKEND"] = "memory"
         app.extensions["photo_storage"] = store

@@ -82,6 +82,46 @@
         </section>
 
         <section class="bg-white border border-slate-200 rounded-xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                    <h2 class="font-bold">Maintenance Mode &amp; User Notice</h2>
+                    <p class="text-xs text-slate-500">Show the interactive status page to students while deploying updates and email all active users with the scheduled window.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs px-2.5 py-1 rounded-full font-semibold {% if maintenance and maintenance.enabled %}bg-amber-50 text-amber-700{% else %}bg-emerald-50 text-emerald-700{% endif %}">
+                        {{ "Maintenance Active" if maintenance and maintenance.enabled else "Site Live" }}
+                    </span>
+                    <a href="{{ url_for('platform.maintenance_preview') }}" target="_blank" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50">Preview page</a>
+                </div>
+            </div>
+            <form method="POST" action="{{ url_for('platform.save_maintenance') }}" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label class="text-sm font-medium">Mode
+                    <select name="enabled" class="{{ field }} mt-1">
+                        <option value="0" {% if not (maintenance and maintenance.enabled) %}selected{% endif %}>Disabled (Site Live)</option>
+                        <option value="1" {% if maintenance and maintenance.enabled %}selected{% endif %}>Enabled (Show Maintenance Page)</option>
+                    </select>
+                </label>
+                <label class="text-sm font-medium">Timezone label
+                    <select name="timezone_label" class="{{ field }} mt-1">
+                        {% for tz in ['IST', 'UTC', 'GMT', 'EST', 'PST'] %}
+                        <option value="{{ tz }}" {% if maintenance and maintenance.timezone_label == tz %}selected{% endif %}>{{ tz }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="text-sm font-medium">From (Start time)<input type="datetime-local" name="start_at" value="{{ maintenance.start_at if maintenance else '' }}" class="{{ field }} mt-1"></label>
+                <label class="text-sm font-medium">To (Expected end time)<input type="datetime-local" name="end_at" value="{{ maintenance.end_at if maintenance else '' }}" class="{{ field }} mt-1"></label>
+                <label class="text-sm font-medium md:col-span-2">Headline<input name="title" maxlength="120" value="{{ maintenance.title if maintenance else '' }}" class="{{ field }} mt-1"></label>
+                <label class="text-sm font-medium md:col-span-2">Message shown on page &amp; email<textarea name="message" maxlength="1000" rows="2" class="{{ field }} mt-1">{{ maintenance.message if maintenance else '' }}</textarea></label>
+                <label class="md:col-span-2 inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                    <input type="checkbox" name="notify_users" value="1" class="size-4">
+                    Send maintenance schedule email to all active users on save
+                </label>
+                <div class="md:col-span-2"><button class="px-4 py-2 text-sm font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800">Save maintenance settings</button></div>
+            </form>
+        </section>
+
+        <section class="bg-white border border-slate-200 rounded-xl p-5">
             <h2 class="font-bold">Add a college</h2>
             <p class="text-xs text-slate-500 mt-1">New colleges start as <strong>pending</strong>. Students can register only after you set them to active.</p>
             <form method="POST" action="{{ url_for('platform.add_college') }}" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
