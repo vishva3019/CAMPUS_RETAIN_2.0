@@ -41,6 +41,7 @@ export function ReportModal({ open, onClose, onDone, initialKind, match, skipCho
   const [dupes, setDupes] = useState<Item[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [flying, setFlying] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const landed = useCallback(() => setFlying(false), []);
   const { max_photos, max_image_mb, categories } = session.config;
   const now = new Date();
@@ -183,19 +184,28 @@ export function ReportModal({ open, onClose, onDone, initialKind, match, skipCho
         <form onSubmit={toReview} noValidate className="space-y-4">
           {match && <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-900 dark:bg-brand-500/10 dark:text-brand-200">The person who lost it is told as soon as you submit.</p>}
           <div>
-            <span className="text-sm font-medium text-stone-700 dark:text-stone-300">Photo <span className="font-normal text-stone-500">(optional, up to {max_photos})</span></span>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <span className="text-sm font-medium text-[var(--text-primary)]">Photo <span className="font-normal text-[var(--text-secondary)]">(optional, drag &amp; drop up to {max_photos})</span></span>
+            <div
+              onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+              onDragLeave={() => setDragActive(false)}
+              onDrop={(e) => { e.preventDefault(); setDragActive(false); addFiles(e.dataTransfer.files); }}
+              className={`mt-2 flex flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed p-3 transition-colors ${
+                dragActive
+                  ? "border-[var(--accent-primary)] bg-[var(--accent-tint)]"
+                  : "border-[var(--border-color)] bg-[var(--surface-soft)]/50"
+              }`}
+            >
               {previews.map((src, i) => (
-                <div key={src} className="relative size-20 overflow-hidden rounded-xl">
+                <div key={src} className="relative size-20 overflow-hidden rounded-xl border border-[var(--border-color)]">
                   <img src={src} alt={`Photo ${i + 1}`} className="size-full object-cover" />
                   <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}
-                    className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-black/60 text-white"><X className="size-4" aria-hidden /></button>
+                    className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-black/65 text-white"><X className="size-4" aria-hidden /></button>
                 </div>
               ))}
               {files.length < max_photos && (
-                <label className="grid size-20 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-stone-300 text-stone-400 hover:border-brand-500 hover:text-brand-600 dark:border-stone-700">
-                  <ImagePlus className="size-6" aria-hidden />
-                  <span className="sr-only">Add photos</span>
+                <label className="flex min-h-20 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-3 py-2 text-center text-xs text-[var(--text-secondary)] transition hover:text-[var(--accent-primary)]">
+                  <ImagePlus className="size-5" aria-hidden />
+                  <span>Drop photos here or click to upload</span>
                   <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple className="sr-only" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
                 </label>
               )}

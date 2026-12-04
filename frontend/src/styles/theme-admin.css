@@ -1,0 +1,38 @@
+/* Admin Theme: Professional Operations (Inter hierarchy for college_admin, campus_moderator, security_staff) */
+
+:root[data-role-theme="admin"],
+[data-role-theme="admin"] {
+  --font-role-display: var(--font-ui);
+  --heading-weight: 700;
+  --heading-tracking: -0.025em;
+
+  --bg-primary: #F1F4F6;
+  --bg-secondary: #FFFFFF;
+  --text-primary: #202B35;
+  --text-secondary: #687785;
+  --accent-primary: #287B78;
+  --accent-secondary: #70A7A0;
+  --accent-contrast: #FFFFFF;
+  --accent-hover: #1E615F;
+  --accent-tint: rgba(40, 123, 120, 0.12);
+  --border-color: #DCE3E8;
+  --sidebar-bg: #E9EEF1;
+  --surface-soft: #E9EEF1;
+}
+
+:root[data-role-theme="admin"][data-color-mode="dark"],
+:root.dark[data-role-theme="admin"],
+[data-role-theme="admin"][data-color-mode="dark"] {
+  --bg-primary: #161E25;
+  --bg-secondary: #202B34;
+  --text-primary: #E9EFF3;
+  --text-secondary: #A2AFBA;
+  --accent-primary: #69B7AE;
+  --accent-secondary: #51968E;
+  --accent-contrast: #0D161A;
+  --accent-hover: #82C7BF;
+  --accent-tint: rgba(105, 183, 174, 0.16);
+  --border-color: #35424C;
+  --sidebar-bg: #19232C;
+  --surface-soft: #19232C;
+}

@@ -1,10 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { applyTheme, storedTheme } from "./lib/theme";
+import { applyDomTheme, readStoredColorMode } from "./lib/theme";
 import "./index.css";
 
-applyTheme(storedTheme());
+applyDomTheme(readStoredColorMode(), "student");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

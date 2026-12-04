@@ -37,7 +37,7 @@ function Thumb({ src, alt }: { src: string | null; alt: string }) {
 
 // ---------------------------------------------------------------- claim timeline
 
-const STEPS = [["submitted", "Submitted"], ["under_review", "Under review"], ["approved", "Approved"], ["awaiting_pickup", "Awaiting pickup"], ["returned", "Returned"]] as const;
+const STEPS = [["submitted", "Submitted"], ["under_review", "Under review"], ["approved", "Approved"], ["awaiting_pickup", "Collection pending"], ["returned", "Returned"]] as const;
 
 function Timeline({ c }: { c: MyClaim }) {
   if (c.stage === "rejected" || c.stage === "withdrawn" || c.stage === "closed") {
@@ -58,11 +58,11 @@ function Timeline({ c }: { c: MyClaim }) {
         return (
           <li key={key} className="flex flex-col items-center text-center" aria-current={current ? "step" : undefined}>
             <div className="flex w-full items-center">
-              <span className={`h-0.5 flex-1 ${i === 0 ? "invisible" : i <= reached ? "bg-brand-600" : "bg-stone-200 dark:bg-stone-700"}`} aria-hidden />
-              <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${done ? "bg-brand-700 text-ivory" : current ? "bg-amber-400 text-amber-950 ring-4 ring-amber-200 dark:ring-amber-500/30" : "bg-stone-200 text-stone-500 dark:bg-stone-700"}`}>
+              <span className={`h-0.5 flex-1 ${i === 0 ? "invisible" : i <= reached ? "bg-[var(--accent-primary)]" : "bg-[var(--border-color)]"}`} aria-hidden />
+              <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${done ? "bg-[var(--accent-primary)] text-[var(--accent-contrast)]" : current ? "bg-amber-400 text-amber-950 ring-4 ring-amber-200 dark:ring-amber-500/30" : "bg-[var(--surface-soft)] text-[var(--text-secondary)]"}`}>
                 {done ? <Check className="size-3.5" aria-hidden /> : current ? <Clock3 className="size-3.5" aria-hidden /> : i + 1}
               </span>
-              <span className={`h-0.5 flex-1 ${i === STEPS.length - 1 ? "invisible" : i < reached ? "bg-brand-600" : "bg-stone-200 dark:bg-stone-700"}`} aria-hidden />
+              <span className={`h-0.5 flex-1 ${i === STEPS.length - 1 ? "invisible" : i < reached ? "bg-[var(--accent-primary)]" : "bg-[var(--border-color)]"}`} aria-hidden />
             </div>
             <span className={`mt-1 text-[10px] leading-tight sm:text-xs ${current ? "font-semibold text-stone-900 dark:text-stone-100" : "text-stone-500"}`}>{label}</span>
             <span className="sr-only">{done ? "(done)" : current ? "(current)" : ""}</span>
@@ -296,12 +296,14 @@ function Recovered({ claims, reports }: { claims: MyClaim[]; reports: Item[] }) 
   );
 }
 
-export function Activity() {
+export function Activity({ initialTab }: { initialTab?: Tab }) {
   const [params, setParams] = useSearchParams();
   if (params.get("tab") === "notifications") return <Navigate to="/notifications" replace />;
   const focus = Number(params.get("claim")) || 0;
-  const tab = (["claims", "reports", "recovered"].includes(params.get("tab") ?? "") ? params.get("tab") : "claims") as Tab;
-  return <ActivityTabs tab={tab} focus={focus} setTab={(t) => setParams(t === "claims" ? {} : { tab: t })} />;
+  const paramTab = params.get("tab");
+  const fallbackTab = initialTab ?? "claims";
+  const tab = (["claims", "reports", "recovered"].includes(paramTab ?? "") ? paramTab : fallbackTab) as Tab;
+  return <ActivityTabs tab={tab} focus={focus} setTab={(t) => setParams(t === fallbackTab ? {} : { tab: t })} />;
 }
 
 function ActivityTabs({ tab, focus, setTab }: { tab: Tab; focus: number; setTab: (t: Tab) => void }) {
@@ -314,14 +316,16 @@ function ActivityTabs({ tab, focus, setTab }: { tab: Tab; focus: number; setTab:
   ];
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-2xl font-bold">My activity</h1>
-      <p className="mt-1 text-sm text-stone-500">Your claims, your reports and everything you've got back, in one place.</p>
-      <div role="tablist" className="mt-4 flex gap-1 rounded-2xl bg-stone-200/70 p-1 dark:bg-stone-800">
+      <h1 className="font-serif text-3xl tracking-tight text-[var(--text-primary)]">
+        {tab === "reports" ? "My reports" : tab === "recovered" ? "Recovered items" : "My claims & activity"}
+      </h1>
+      <p className="mt-1 text-sm text-[var(--text-secondary)]">Your claims, your reports and everything you've got back, in one place.</p>
+      <div role="tablist" className="mt-4 flex gap-1 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-soft)] p-1">
         {tabs.map((t) => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-            className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold ${tab === t.key ? "bg-white shadow dark:bg-stone-950" : "text-stone-600 dark:text-stone-400"}`}>
+            className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold transition-colors ${tab === t.key ? "bg-[var(--bg-secondary)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>
             <t.icon className="hidden size-4 sm:block" aria-hidden />{t.label}
-            {!!t.count && <span className="rounded-full bg-brand-700 px-1.5 text-[10px] text-white">{t.count}</span>}
+            {!!t.count && <span className="rounded-full bg-[var(--accent-primary)] px-1.5 text-[10px] text-[var(--on-accent)]">{t.count}</span>}
           </button>
         ))}
       </div>

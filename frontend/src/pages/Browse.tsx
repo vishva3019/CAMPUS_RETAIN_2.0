@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowRight, CalendarRange, ClipboardList, FileText, List, Map as MapIcon, PackageSearch, Plus, Search, SearchX, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { MapView } from "../components/MapView";
@@ -57,17 +57,29 @@ function SmartResults({ ask, onOpen, onClear, onReportLost }: { ask: string; onO
 
 const WHEN = [["", "Any time"], ["1", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 3 months"]];
 const STATUS = [["open", "Not yet returned"], ["available", "Available to claim"], ["returned", "Returned"], ["all", "All"]];
+const SORT = [["newest", "Newest first"], ["oldest", "Oldest first"], ["name", "Name (A–Z)"]];
 
 export function Browse() {
   const { session, can } = useSession();
   const [params, setParams] = useSearchParams();
   const view: Kind = params.get("view") === "lost" ? "lost" : "found";
   const q = params.get("q") ?? "";
+  const [searchText, setSearchText] = useState(q);
+  useEffect(() => { setSearchText(q); }, [q]);
+  useEffect(() => {
+    const clean = searchText.trim();
+    if (clean === q) return;
+    const t = window.setTimeout(() => update({ q: clean || null }), 300);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText]);
+
   const category = params.get("category") ?? "";
   const campus = params.get("campus") ?? "";
   const since = params.get("since") ?? "";
   const place = params.get("place") ?? "";
   const availability = params.get("availability") ?? "open";
+  const sort = params.get("sort") ?? "newest";
   const page = Number(params.get("page") ?? 1) || 1;
   const eventId = params.get("event") ?? "";
   const itemId = Number(params.get("item")) || null;
@@ -118,61 +130,69 @@ export function Browse() {
 
   const anyFilter = !!(q || filterCount);
   const college = session.college;
+  const sortedItems = useMemo(() => {
+    const list = [...(data?.items ?? [])];
+    if (sort === "oldest") {
+      return list.sort((a, b) => (a.reported_at ?? "").localeCompare(b.reported_at ?? ""));
+    }
+    if (sort === "name") {
+      return list.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return list;
+  }, [data?.items, sort]);
 
   return (
     <div>
-      {/* Hero: find (describe it), report, track */}
-      <section className="relative px-1 pb-8 pt-4 text-center sm:pb-12 sm:pt-10">
-        <span className="pointer-events-none absolute -left-40 -top-32 size-[28rem] rounded-full bg-brand-200/45 blur-3xl dark:bg-brand-500/15" aria-hidden />
-        <span className="pointer-events-none absolute -right-40 top-1/3 size-[26rem] rounded-full bg-cyan-200/40 blur-3xl dark:bg-cyan-500/10" aria-hidden />
-        <p className="relative mx-auto inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-brand-800 dark:border-stone-700 dark:bg-stone-900 dark:text-brand-300">
-          <span className="size-1.5 rounded-full bg-brand-600" aria-hidden />{college?.name} · Lost &amp; Found{ai ? " · AI-assisted" : ""}
+      {/* Editorial Hero: find (describe it), report, track */}
+      <section className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-5 py-8 text-center sm:px-10 sm:py-11">
+        <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--surface-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary)]">
+          <span className="size-1.5 rounded-full bg-[var(--accent-primary)]" aria-hidden />{college?.name} · Lost &amp; Found{ai ? " · AI-assisted" : ""}
         </p>
-        <h1 className="relative mt-5 text-4xl leading-[1.05] tracking-tight sm:text-6xl">
-          Lost something?<br /><span className="text-brand-700 dark:text-brand-400">{ai ? "AI helps you find it." : "Let's find it."}</span>
+        <h1 className="mt-5 font-display text-4xl leading-[1.06] tracking-tight text-[var(--text-primary)] sm:text-5xl">
+          Lost something? <span className="italic text-[var(--accent-primary)]">{ai ? "AI helps you find it." : "Let's find it."}</span>
         </h1>
-        <p className="relative mx-auto mt-4 max-w-2xl text-[15px] text-stone-600 sm:text-lg dark:text-stone-300">
+        <p className="mx-auto mt-4 max-w-2xl text-[15px] text-[var(--text-secondary)] sm:text-base">
           {ai ? `Describe it in your own words. Campus Retain reads your description, searches every report at ${college?.display_name} and shows the closest matches. Staff verify every claim before anything is handed over.`
             : `Search every item reported at ${college?.display_name}, report what you've lost or found, and track your claims in one place.`}
         </p>
-        <div className="relative mt-6 flex flex-wrap justify-center gap-2 sm:gap-3">
-          <a href="#catalog" className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm transition hover:border-stone-300 active:scale-[0.98] sm:px-5 sm:py-3 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100">
+        <div className="mt-6 flex flex-wrap justify-center gap-2 sm:gap-3">
+          <a href="#catalog" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--surface-soft)] sm:px-5 sm:py-3">
             <Search className="size-4" aria-hidden />Browse catalog
           </a>
           {can("items.report") && (
             <button onClick={() => startReport(undefined, "lost")}
-              className="inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand-800 shadow-sm transition hover:border-brand-500 active:scale-[0.98] sm:px-5 sm:py-3 dark:border-brand-500/30 dark:bg-stone-900 dark:text-brand-300">
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-primary)] transition hover:bg-[var(--accent-tint)] sm:px-5 sm:py-3">
               <FileText className="size-4" aria-hidden />Report lost item
             </button>
           )}
           {can("items.report") && (
             <button onClick={() => startReport(undefined, "found")}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-ivory shadow-sm transition hover:bg-brand-800 active:scale-[0.98] sm:px-5 sm:py-3">
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-contrast)] transition hover:bg-[var(--accent-hover)] sm:px-5 sm:py-3">
               <Plus className="size-4" aria-hidden />I found something
             </button>
           )}
         </div>
 
-        <form onSubmit={onAsk} role="search" className="relative mx-auto mt-8 flex max-w-3xl flex-col gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-lg shadow-stone-900/[0.04] sm:flex-row sm:items-center dark:border-stone-700 dark:bg-stone-900">
+        <form onSubmit={onAsk} role="search" className="mx-auto mt-7 flex max-w-3xl flex-col gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-primary)] p-2 sm:flex-row sm:items-center">
           <label className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300"><Sparkles className="size-5" aria-hidden /></span>
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--accent-tint)] text-[var(--accent-primary)]"><Sparkles className="size-5" aria-hidden /></span>
             <span className="sr-only">Describe what you lost</span>
             <input key={ask} name="ask" defaultValue={ask} type="search" enterKeyHint="search" maxLength={300}
               placeholder="Describe what you lost, e.g. black backpack near library yesterday"
-              className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-[15px] text-stone-900 placeholder:text-stone-400 outline-none dark:text-stone-100" />
+              className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/75 outline-none" />
           </label>
           <Button type="submit" className="shrink-0 !px-5 !py-3">{ai ? "Search with AI" : "Search"} <ArrowRight className="size-4" aria-hidden /></Button>
         </form>
-        <div className="relative mx-auto mt-3 flex max-w-3xl flex-wrap items-center justify-center gap-2 text-sm">
-          <span className="text-stone-500">Try:</span>
+        <div className="mx-auto mt-3 flex max-w-3xl flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
+          <span className="text-[var(--text-secondary)]">Try:</span>
           {EXAMPLES.map((ex) => (
             <button key={ex} onClick={() => update({ ask: ex, item: null })}
-              className="rounded-full border border-stone-200 bg-white px-3 py-1.5 text-stone-700 transition hover:border-brand-500 hover:text-brand-800 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300">
+              className="rounded-full border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-1 text-[var(--text-secondary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]">
               “{ex}”
             </button>
           ))}
         </div>
-        <Link to="/activity" className="relative mt-5 inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-stone-600 hover:text-brand-800 dark:text-stone-300">
+        <Link to="/activity" className="mt-5 inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--accent-primary)]">
           <ClipboardList className="size-4" aria-hidden />Track my claims and reports
         </Link>
       </section>
@@ -214,9 +234,9 @@ export function Browse() {
       </div>
 
       {filtersOpen && (
-        <div id="filters" className="mt-3 grid grid-cols-2 gap-3 rounded-2xl border border-stone-200 bg-white p-3 sm:grid-cols-3 lg:grid-cols-6 dark:border-stone-800 dark:bg-stone-900">
+        <div id="filters" className="mt-3 grid grid-cols-2 gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-3 sm:grid-cols-3 lg:grid-cols-7">
           <form onSubmit={onSearch} role="search" className="col-span-2 sm:col-span-1">
-            <input key={q} name="q" defaultValue={q} type="search" aria-label="Keyword" placeholder="Keyword" enterKeyHint="search" className={inputCls} />
+            <input name="q" value={searchText} onChange={(e) => setSearchText(e.target.value)} type="search" aria-label="Keyword" placeholder="Keyword" enterKeyHint="search" className={inputCls} />
           </form>
           <Select aria-label="Category" value={category} onChange={(e) => update({ category: e.target.value || null })}>
             <option value="">All categories</option>
@@ -236,6 +256,9 @@ export function Browse() {
               {STATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </Select>
           )}
+          <Select aria-label="Sort by" value={sort} onChange={(e) => update({ sort: e.target.value === "newest" ? null : e.target.value })}>
+            {SORT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </Select>
           <form className="col-span-2 sm:col-span-1" onSubmit={(e) => { e.preventDefault(); update({ place: String(new FormData(e.currentTarget).get("place") ?? "").trim() || null }); }}>
             <input key={place} name="place" defaultValue={place} aria-label="Place" placeholder="Place, e.g. library" enterKeyHint="search"
               className={inputCls} onBlur={(e) => e.target.value.trim() !== place && update({ place: e.target.value.trim() || null })} />
@@ -288,7 +311,7 @@ export function Browse() {
             )
           ) : (
             <div className={`grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4 ${loading ? "opacity-60" : ""}`}>
-              {data?.items.map((item) => <ItemCard key={item.id} item={item} onOpen={openItem} />)}
+              {sortedItems.map((item) => <ItemCard key={item.id} item={item} onOpen={openItem} />)}
             </div>
           )}
           {data && <Pagination page={data.page} pages={data.pages} total={data.total} onPage={(p) => update({ page: String(p) })} />}

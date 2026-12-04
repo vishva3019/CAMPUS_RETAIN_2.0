@@ -42,5 +42,5 @@ export function MapView({ pins, onSelect }: { pins: MapPin[]; onSelect?: (p: Map
     else map.current.setView([20.59, 78.96], 4);
   }, [pins, onSelect]);
 
-  return <div ref={el} className="h-[420px] w-full overflow-hidden rounded-3xl border border-stone-200 dark:border-stone-800" role="region" aria-label="Map of found items" />;
+  return <div ref={el} className="h-[420px] w-full overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--surface-soft)]" role="region" aria-label="Map of found items" />;
 }

@@ -108,17 +108,17 @@ export function SignIn() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <AuthShell top={<a href="/app/join" className="rounded-full px-3.5 py-2 text-sm font-medium text-stone-600 ring-1 ring-stone-200 transition hover:bg-stone-100 hover:text-stone-900">Create account</a>}>
+      <AuthShell top={<a href="/app/join" className="rounded-full px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] ring-1 ring-[var(--border-color)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]">Create account</a>}>
         <div className="flex flex-1 flex-col items-center justify-center py-10">
           <div className="w-full max-w-md">
             <motion.div key={mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="text-center">
-              <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">{heading[mode].title}</h1>
-              <p className="mt-2 text-stone-500">{heading[mode].sub}</p>
+              <h1 className="font-display text-3xl tracking-tight text-[var(--text-primary)]">{heading[mode].title}</h1>
+              <p className="mt-2 text-[var(--text-secondary)]">{heading[mode].sub}</p>
             </motion.div>
             <div className={`${panel} mt-8`}>
               {bootError ? <Alert>{bootError}</Alert> : !boot ? (
                 <div className="space-y-3" aria-busy="true" aria-label="Loading">
-                  {[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-stone-100" />)}
+                  {[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-[var(--surface-soft)]" />)}
                 </div>
               ) : (
                 <AnimatePresence mode="wait" initial={false}>
@@ -126,7 +126,7 @@ export function SignIn() {
                     {(mode === "signin" || mode === "forgot") && (
                       <form onSubmit={mode === "signin" ? signIn : sendReset} noValidate className="space-y-5">
                         <fieldset>
-                          <legend className="mb-2 text-sm font-medium text-stone-700">Your college</legend>
+                          <legend className="mb-2 text-sm font-medium text-[var(--text-primary)]">Your college</legend>
                           <div className="grid gap-2">
                             {boot.colleges.map((c, i) => <CollegeCard key={c.id} compact college={c} index={i} selected={college?.id === c.id} onSelect={() => pick(c)} />)}
                           </div>
@@ -140,13 +140,13 @@ export function SignIn() {
                                 <div>
                                   <PasswordField label="Password" value={password} onChange={setPassword} autoComplete="current-password" min={boot.password_min} />
                                   <div className="mt-2 text-right">
-                                    <button type="button" onClick={() => { setMode("forgot"); setError(null); }} className="py-2 text-sm font-medium text-brand-700 hover:text-brand-800">Forgot password?</button>
+                                    <button type="button" onClick={() => { setMode("forgot"); setError(null); }} className="py-2 text-sm font-medium text-[var(--accent-primary)] hover:underline">Forgot password?</button>
                                   </div>
                                 </div>
-                                <label htmlFor={rememberId} className="flex cursor-pointer items-start gap-3 text-sm text-stone-600">
+                                <label htmlFor={rememberId} className="flex cursor-pointer items-start gap-3 text-sm text-[var(--text-secondary)]">
                                   <input id={rememberId} type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)}
-                                    className="mt-0.5 size-4 rounded border-stone-300 bg-stone-200 accent-brand-500" />
-                                  <span>Keep me signed in for {boot.remember_days} days<span className="block text-xs text-stone-500">Only on your own device. Staff accounts always sign out after a few hours.</span></span>
+                                    className="mt-0.5 size-4 rounded border-[var(--border-color)] accent-[var(--accent-primary)]" />
+                                  <span>Keep me signed in for {boot.remember_days} days<span className="block text-xs text-[var(--text-secondary)]">Only on your own device. Staff accounts always sign out after a few hours.</span></span>
                                 </label>
                               </>
                             )}
@@ -169,8 +169,8 @@ export function SignIn() {
                         onSubmit={async (otp) => finish(await api.post<SignedIn>("/api/v1/auth/verify-email", { otp }))}
                         title={
                           <div className="text-center">
-                            <MailCheck className="mx-auto size-8 text-brand-700" aria-hidden />
-                            <p className="mt-3 text-sm text-stone-500">Your account was created before email checks. We sent a code to <span className="break-all font-medium text-stone-700">{code.email}</span>.</p>
+                            <MailCheck className="mx-auto size-8 text-[var(--accent-primary)]" aria-hidden />
+                            <p className="mt-3 text-sm text-[var(--text-secondary)]">Your account was created before email checks. We sent a code to <span className="break-all font-mono font-medium text-[var(--text-primary)]">{code.email}</span>.</p>
                           </div>
                         } />
                     )}
@@ -191,8 +191,8 @@ export function SignIn() {
                         }}
                         title={
                           <div className="text-center">
-                            <KeyRound className="mx-auto size-8 text-brand-700" aria-hidden />
-                            <p className="mt-3 text-sm text-stone-500">If <span className="break-all font-medium text-stone-700">{code.email}</span> has an account, a code is on its way.</p>
+                            <KeyRound className="mx-auto size-8 text-[var(--accent-primary)]" aria-hidden />
+                            <p className="mt-3 text-sm text-[var(--text-secondary)]">If <span className="break-all font-mono font-medium text-[var(--text-primary)]">{code.email}</span> has an account, a code is on its way.</p>
                           </div>
                         }
                         extra={
@@ -206,11 +206,11 @@ export function SignIn() {
                 </AnimatePresence>
               )}
             </div>
-            <p className="mt-6 text-center text-sm text-stone-500">
-              New to Campus Retain? <a href="/app/join" className="inline-block py-2.5 font-medium text-brand-700 hover:text-brand-800">Create an account</a>
+            <p className="mt-6 text-center text-sm text-[var(--text-secondary)]">
+              New to Campus Retain? <a href="/app/join" className="inline-block py-2.5 font-medium text-[var(--accent-primary)] hover:underline">Create an account</a>
             </p>
-            <p className="mt-2 text-center text-xs text-stone-500">
-              College staff without a college email, or platform admins: <a href="/admin_login" className="inline-block py-2 underline hover:text-stone-800">staff sign-in</a>
+            <p className="mt-2 text-center text-xs text-[var(--text-secondary)]">
+              College staff without a college email, or platform admins: <a href="/admin_login" className="inline-block py-2 underline hover:text-[var(--text-primary)]">staff sign-in</a>
             </p>
           </div>
         </div>

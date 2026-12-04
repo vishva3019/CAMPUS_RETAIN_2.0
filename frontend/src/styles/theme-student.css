@@ -1,0 +1,38 @@
+/* Student Theme: Premium Editorial (DM Serif Display headings + Inter UI) */
+
+:root[data-role-theme="student"],
+[data-role-theme="student"] {
+  --font-role-display: var(--font-editorial);
+  --heading-weight: 400;
+  --heading-tracking: -0.015em;
+
+  --bg-primary: #F6F5F0;
+  --bg-secondary: #FFFFFF;
+  --text-primary: #202522;
+  --text-secondary: #777B74;
+  --accent-primary: #365744;
+  --accent-secondary: #849687;
+  --accent-contrast: #FFFFFF;
+  --accent-hover: #2A4535;
+  --accent-tint: rgba(54, 87, 68, 0.12);
+  --border-color: #E4E1D9;
+  --surface-soft: #EFEEE7;
+  --sidebar-bg: #EFEEE7;
+}
+
+:root[data-role-theme="student"][data-color-mode="dark"],
+:root.dark[data-role-theme="student"],
+[data-role-theme="student"][data-color-mode="dark"] {
+  --bg-primary: #171A18;
+  --bg-secondary: #202521;
+  --text-primary: #F2F1EB;
+  --text-secondary: #A5AAA1;
+  --accent-primary: #8FAF96;
+  --accent-secondary: #6C8973;
+  --accent-contrast: #111613;
+  --accent-hover: #A2C0A8;
+  --accent-tint: rgba(143, 175, 150, 0.16);
+  --border-color: #343C35;
+  --surface-soft: #252D27;
+  --sidebar-bg: #252D27;
+}

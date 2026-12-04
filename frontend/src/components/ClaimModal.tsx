@@ -47,17 +47,17 @@ export function ClaimModal({ item, onClose, onDone, endpoint = "/api/claim", not
     <Modal open={!!item} onClose={onClose} title={sent ? "Claim sent" : `Claim: ${item?.name ?? ""}`}>
       {sent ? (
         <div className="py-4 text-center">
-          <CheckCircle2 className="mx-auto size-14 text-brand-600" aria-hidden />
-          <p className="mt-3 font-semibold text-stone-900 dark:text-stone-100">Your claim is under review</p>
-          <p className="mt-1 text-stone-600 dark:text-stone-300">Staff will compare your proof with the details only they can see. You'll be notified when they decide. If it's approved, you'll get a pickup code.</p>
+          <CheckCircle2 className="mx-auto size-14 text-[var(--accent-primary)]" aria-hidden />
+          <p className="mt-3 font-semibold text-[var(--text-primary)]">Your claim is under review</p>
+          <p className="mt-1 text-[var(--text-secondary)]">Staff will compare your proof with the details only they can see. You'll be notified when they decide. If it's approved, you'll get a pickup code.</p>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            <Link to="/activity" onClick={onClose} className="inline-flex flex-1 items-center justify-center rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200">Track my claim</Link>
+            <Link to="/claims" onClick={onClose} className="inline-flex flex-1 items-center justify-center rounded-xl border border-[var(--border-color)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-soft)]">Track my claim</Link>
             <Button className="flex-1" onClick={onClose}>Done</Button>
           </div>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <p className="text-sm text-stone-500">Claims are sent from <strong className="text-stone-700 dark:text-stone-200">{session.user.email}</strong>.</p>
+          <p className="text-sm text-[var(--text-secondary)]">Claims are sent from <strong className="text-[var(--text-primary)]">{session.user.email}</strong>.</p>
           {note && <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-500/10 dark:text-sky-200">{note}</p>}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Student ID / USN"><Input name="student_id" required maxLength={50} autoComplete="off" defaultValue={session.user.student_id ?? ""} /></Field>
@@ -67,7 +67,7 @@ export function ClaimModal({ item, onClose, onDone, endpoint = "/api/claim", not
             <Textarea name="proof" required maxLength={2000} rows={4} />
           </Field>
           {error && <ErrorNote message={error} />}
-          <div className="sticky -bottom-6 -mx-6 -mb-6 mt-2 flex gap-3 border-t border-stone-100 bg-white/95 px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
+          <div className="sticky -bottom-6 -mx-6 -mb-6 mt-2 flex gap-3 border-t border-[var(--border-color)] bg-[var(--bg-secondary)]/95 px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
             <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="flex-1" busy={busy}>Send claim</Button>
           </div>

@@ -1,0 +1,38 @@
+/* Super-Admin Theme: Enterprise Command Centre (Inter bold/compact for platform.manage) */
+
+:root[data-role-theme="super-admin"],
+[data-role-theme="super-admin"] {
+  --font-role-display: var(--font-ui);
+  --heading-weight: 700;
+  --heading-tracking: -0.03em;
+
+  --bg-primary: #F3F4F8;
+  --bg-secondary: #FFFFFF;
+  --text-primary: #20243A;
+  --text-secondary: #70758C;
+  --accent-primary: #5657B8;
+  --accent-secondary: #8586D8;
+  --accent-contrast: #FFFFFF;
+  --accent-hover: #45469E;
+  --accent-tint: rgba(86, 87, 184, 0.12);
+  --border-color: #DEE0EA;
+  --sidebar-bg: #E9EAF2;
+  --surface-soft: #E9EAF2;
+}
+
+:root[data-role-theme="super-admin"][data-color-mode="dark"],
+:root.dark[data-role-theme="super-admin"],
+[data-role-theme="super-admin"][data-color-mode="dark"] {
+  --bg-primary: #10131F;
+  --bg-secondary: #191E2E;
+  --text-primary: #F1F2FA;
+  --text-secondary: #A0A7C0;
+  --accent-primary: #898AF0;
+  --accent-secondary: #A7A8F5;
+  --accent-contrast: #0D101B;
+  --accent-hover: #A2A3F7;
+  --accent-tint: rgba(137, 138, 240, 0.18);
+  --border-color: #30374B;
+  --sidebar-bg: #141A29;
+  --surface-soft: #141A29;
+}

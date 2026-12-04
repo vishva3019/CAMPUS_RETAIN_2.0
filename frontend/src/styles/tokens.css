@@ -1,0 +1,79 @@
+/* Shared design tokens and Tailwind v4 semantic bridge. */
+
+:root {
+  --font-ui: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-editorial: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Active role display font defaults to editorial serif (student) */
+  --font-role-display: var(--font-editorial);
+  --heading-weight: 400;
+  --heading-tracking: -0.015em;
+
+  /* Default fallback tokens (student light) */
+  --bg-primary: #F6F5F0;
+  --bg-secondary: #FFFFFF;
+  --text-primary: #202522;
+  --text-secondary: #777B74;
+  --accent-primary: #365744;
+  --accent-secondary: #849687;
+  --accent-contrast: #FFFFFF;
+  --on-accent: var(--accent-contrast);
+  --accent-hover: #2B4636;
+  --accent-tint: rgba(54, 87, 68, 0.11);
+  --border-color: #E4E1D9;
+  --surface-soft: #EFEEE7;
+  --sidebar-bg: #EFEEE7;
+
+  /* Status tokens (light default) */
+  --status-success-bg: #EAF4EE;
+  --status-success-fg: #215E3C;
+  --status-warning-bg: #FEF4DF;
+  --status-warning-fg: #8E5B08;
+  --status-info-bg: #E7F2F8;
+  --status-info-fg: #1F5B78;
+  --status-danger-bg: #FDECEC;
+  --status-danger-fg: #A82834;
+}
+
+[data-color-mode="dark"],
+.dark {
+  --status-success-bg: rgba(52, 211, 153, 0.14);
+  --status-success-fg: #6EE7B7;
+  --status-warning-bg: rgba(251, 191, 36, 0.14);
+  --status-warning-fg: #FCD34D;
+  --status-info-bg: rgba(56, 189, 248, 0.14);
+  --status-info-fg: #7DD3FC;
+  --status-danger-bg: rgba(244, 63, 94, 0.16);
+  --status-danger-fg: #FDA4AF;
+}
+
+@theme inline {
+  --font-sans: var(--font-ui);
+  --font-display: var(--font-role-display);
+  --font-serif: var(--font-editorial);
+  --font-mono: var(--font-code);
+
+  --color-ivory: var(--bg-primary);
+  --color-surface: var(--bg-secondary);
+  --color-surface-soft: var(--surface-soft);
+  --color-sidebar: var(--sidebar-bg);
+  --color-ink: var(--text-primary);
+  --color-ink-muted: var(--text-secondary);
+  --color-border-token: var(--border-color);
+  --color-accent: var(--accent-primary);
+  --color-accent-secondary: var(--accent-secondary);
+
+  /* Brand scale mapped dynamically to the active role accent */
+  --color-brand-50: var(--surface-soft);
+  --color-brand-100: var(--accent-tint);
+  --color-brand-200: var(--border-color);
+  --color-brand-300: var(--accent-secondary);
+  --color-brand-400: var(--accent-secondary);
+  --color-brand-500: var(--accent-primary);
+  --color-brand-600: var(--accent-primary);
+  --color-brand-700: var(--accent-primary);
+  --color-brand-800: var(--accent-hover);
+  --color-brand-900: var(--accent-hover);
+  --color-brand-950: var(--bg-primary);
+}

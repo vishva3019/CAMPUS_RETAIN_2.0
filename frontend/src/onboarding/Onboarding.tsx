@@ -1,8 +1,8 @@
 /** The public sign-up journey: Welcome -> Select College -> Student Details -> Verify Email
  * -> Account Created. Every step talks to the real /api/v1/auth endpoints. */
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, ArrowRight, BadgeCheck, Building2, KeyRound, Lock, Mail, PackageSearch, ShieldCheck } from "lucide-react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Building2, Mail, ShieldCheck } from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import {
   composeEmail, emailError, loadBootstrap, localPart, mmss, nameError, passwordStrength, studentIdError,
@@ -12,6 +12,7 @@ import {
   Alert, AuthShell, CollegeCard, CollegeEmailField, CollegeLogo, FieldShell, GhostButton, OtpInput, PasswordField,
   PrimaryButton, Progress, SuccessCheck, fieldCls, panel, useCountdown,
 } from "./parts";
+import { PublicHome } from "../pages/PublicHome";
 
 type Step = "welcome" | "college" | "details" | "verify" | "done";
 const ORDER: Step[] = ["welcome", "college", "details", "verify", "done"];
@@ -73,10 +74,17 @@ export function Onboarding({ start = "welcome" }: { start?: "welcome" | "college
   }
 
   const index = ORDER.indexOf(step);
+  if (step === "welcome" && !bootError) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <PublicHome boot={boot} onStart={() => go("college")} />
+      </MotionConfig>
+    );
+  }
   return (
     <MotionConfig reducedMotion="user">
       <AuthShell top={step !== "done" && (
-        <a href="/app/signin" className="rounded-full px-3.5 py-2 text-sm font-medium text-stone-600 ring-1 ring-stone-200 transition hover:bg-stone-100 hover:text-stone-900">Sign in</a>
+        <a href="/app/signin" className="rounded-full px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] ring-1 ring-[var(--border-color)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--text-primary)]">Sign in</a>
       )}>
         {step !== "welcome" && <Progress step={index} />}
         <div className="flex flex-1 flex-col justify-center py-8">
@@ -88,8 +96,7 @@ export function Onboarding({ start = "welcome" }: { start?: "welcome" | "college
           ) : (
             <AnimatePresence mode="wait" custom={dir} initial={false}>
               <motion.section key={step} custom={dir} variants={slide} initial="initial" animate="animate" exit="exit"
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="w-full">
-                {step === "welcome" && <Welcome colleges={boot?.colleges ?? []} onStart={() => go("college")} />}
+                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="w-full">
                 {step === "college" && (
                   <CollegeStep colleges={boot?.colleges} selected={college}
                     onPick={(c) => {
@@ -119,104 +126,32 @@ export function Onboarding({ start = "welcome" }: { start?: "welcome" | "college
   );
 }
 
-// ---------------------------------------------------------------- 1. welcome
-
-function Welcome({ colleges, onStart }: { colleges: OnboardCollege[]; onStart: () => void }) {
-  const reduce = useReducedMotion();
-  const rise = (delay: number) => ({ initial: { opacity: 0, y: reduce ? 0 : 16 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.7, ease: [0.22, 1, 0.36, 1] as const } });
-  const features = [
-    { icon: PackageSearch, title: "Report & search", text: "Post what you found or lost in seconds." },
-    { icon: ShieldCheck, title: "Claim with proof", text: "Staff check ownership before any handover." },
-    { icon: KeyRound, title: "Collect with a code", text: "A one-time pickup code at your college desk." },
-  ];
-  return (
-    <div className="mx-auto max-w-3xl text-center">
-      {colleges.length > 0 && (
-        <motion.p {...rise(0.05)} className="mx-auto inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-medium text-stone-600">
-          <span className="size-1.5 rounded-full bg-brand-600" aria-hidden />
-          For students of {colleges.map((c) => c.short_name || c.name).join(", ").replace(/, ([^,]*)$/, " & $1")}
-        </motion.p>
-      )}
-      <motion.h1 {...rise(0.15)} className="mt-6 text-balance text-4xl font-extrabold tracking-tight text-stone-900 sm:text-6xl">
-        Welcome to{" "}
-        <span className="text-brand-700">Campus Retain</span>
-      </motion.h1>
-      <motion.p {...rise(0.28)} className="mx-auto mt-5 max-w-xl text-balance text-lg font-medium text-stone-700 sm:text-xl">
-        One Platform. Multiple Colleges. One Connected Campus Community.
-      </motion.p>
-      <motion.p {...rise(0.38)} className="mx-auto mt-4 max-w-xl text-pretty text-[15px] leading-relaxed text-stone-500 sm:text-base">
-        Lost something on campus? Found something that belongs to someone else? We're here to reconnect people with their belongings.
-      </motion.p>
-      <motion.div {...rise(0.5)} className="mt-9 flex flex-col items-center gap-4">
-        <span className="relative">
-          <motion.span className="absolute -inset-2 rounded-2xl bg-brand-600/20 blur-xl" aria-hidden
-            animate={reduce ? undefined : { opacity: [0.35, 0.7, 0.35] }} transition={{ duration: 3.2, repeat: Infinity }} />
-          <PrimaryButton onClick={onStart} className="relative px-8 py-3.5 text-base" autoFocus>
-            Get Started <ArrowRight className="size-4.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
-          </PrimaryButton>
-        </span>
-        <a href="/app/signin" className="inline-block py-2.5 text-sm text-stone-500 transition hover:text-stone-900">
-          Already have an account? <span className="font-medium text-brand-700">Sign in</span>
-        </a>
-      </motion.div>
-      <motion.ul {...rise(0.65)} className="mx-auto mt-14 grid max-w-3xl gap-3 text-left sm:grid-cols-3">
-        {features.map((f) => (
-          <li key={f.title} className="rounded-2xl border border-stone-200 bg-white p-4">
-            <f.icon className="size-5 text-brand-700" aria-hidden />
-            <p className="mt-3 text-sm font-semibold text-stone-900">{f.title}</p>
-            <p className="mt-1 text-[13px] leading-relaxed text-stone-500">{f.text}</p>
-          </li>
-        ))}
-      </motion.ul>
-      {colleges.length > 0 && (
-        <motion.div {...rise(0.72)} className="mt-10">
-          <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">Open to students of</p>
-          <ul className="mt-3 flex flex-wrap justify-center gap-2">
-            {colleges.map((c) => (
-              <li key={c.id} className="flex items-center gap-2 rounded-full border border-stone-200 bg-white/80 py-1 pl-1 pr-3 text-sm font-medium text-stone-700">
-                <CollegeLogo college={c} size="size-7" />{c.name}
-              </li>
-            ))}
-          </ul>
-        </motion.div>
-      )}
-      <motion.p {...rise(0.8)} className="mx-auto mt-8 flex max-w-md items-start justify-center gap-2 text-left text-[13px] text-stone-500 sm:items-center sm:text-center">
-        <Lock className="mt-0.5 size-4 shrink-0 text-brand-700 sm:mt-0" aria-hidden />
-        Only verified college emails can join. Your contact details are never shown to other students.
-      </motion.p>
-      <motion.p {...rise(0.9)} className="mt-6 text-sm font-medium tracking-wide text-stone-500">
-        Your campus. Your community. Your belongings.
-      </motion.p>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------- 2. college
 
 function CollegeStep({ colleges, selected, onPick }: { colleges?: OnboardCollege[]; selected: OnboardCollege | null; onPick: (c: OnboardCollege) => void }) {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="text-center">
-        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900 sm:text-4xl">Which college do you belong to?</h1>
-        <p className="mt-3 text-stone-500">Select your institution to continue.</p>
+        <h1 className="font-display text-3xl tracking-tight text-[var(--text-primary)] sm:text-4xl">Which college do you belong to?</h1>
+        <p className="mt-3 text-[var(--text-secondary)]">Select your institution to continue.</p>
       </div>
       {!colleges ? (
         <div className="mt-10 grid gap-4 sm:grid-cols-3" aria-busy="true" aria-label="Loading colleges">
-          {[0, 1, 2].map((i) => <div key={i} className="h-48 animate-pulse rounded-2xl bg-stone-100" />)}
+          {[0, 1, 2].map((i) => <div key={i} className="h-48 animate-pulse rounded-2xl bg-[var(--surface-soft)]" />)}
         </div>
       ) : colleges.length === 0 ? (
         <div className={`${panel} mx-auto mt-10 max-w-md text-center`}>
-          <Building2 className="mx-auto size-8 text-stone-500" aria-hidden />
-          <p className="mt-3 font-medium text-stone-900">No colleges are open for sign-up yet</p>
-          <p className="mt-1 text-sm text-stone-500">Please check back soon.</p>
+          <Building2 className="mx-auto size-8 text-[var(--text-secondary)]" aria-hidden />
+          <p className="mt-3 font-medium text-[var(--text-primary)]">No colleges are open for sign-up yet</p>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">Please check back soon.</p>
         </div>
       ) : (
         <div className={`mt-10 grid gap-4 ${colleges.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           {colleges.map((c, i) => <CollegeCard key={c.id} college={c} index={i} selected={selected?.id === c.id} onSelect={() => onPick(c)} />)}
         </div>
       )}
-      <p className="mt-8 text-center text-sm text-stone-500">
-        Already registered? <a href="/app/signin" className="inline-block py-2.5 font-medium text-brand-700 hover:text-brand-800">Sign in</a>
+      <p className="mt-8 text-center text-sm text-[var(--text-secondary)]">
+        Already registered? <a href="/app/signin" className="inline-block py-2.5 font-medium text-[var(--accent-primary)] hover:underline">Sign in</a>
       </p>
     </div>
   );
@@ -296,25 +231,25 @@ function DetailsStep({ boot, college, details, setDetails, onBack, onSent, notic
   return (
     <div className="mx-auto max-w-lg">
       <div className="text-center">
-        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900 sm:text-4xl">Let's get you started</h1>
-        <p className="mt-3 text-stone-500">Create your Campus Retain account.</p>
+        <h1 className="font-display text-3xl tracking-tight text-[var(--text-primary)] sm:text-4xl">Let&apos;s get you started</h1>
+        <p className="mt-3 text-[var(--text-secondary)]">Create your Campus Retain account.</p>
       </div>
       <form onSubmit={next} noValidate className={`${panel} mt-8`}>
-        <div className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-3">
+        <div className="flex items-center gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-soft)]/70 p-3">
           <CollegeLogo college={college} size="size-10" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-stone-500">College</p>
-            <p className="text-sm font-semibold leading-snug text-stone-900">{college.name}</p>
+            <p className="text-xs text-[var(--text-secondary)]">College</p>
+            <p className="text-sm font-semibold leading-snug text-[var(--text-primary)]">{college.name}</p>
           </div>
-          <button type="button" onClick={onBack} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-brand-700 hover:bg-stone-100">Change</button>
+          <button type="button" onClick={onBack} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--accent-primary)] hover:bg-[var(--bg-secondary)]">Change</button>
         </div>
 
         <div className="mt-6 flex items-center justify-between">
-          <h2 className="font-sans text-sm font-semibold text-stone-900">{PARTS[part].title}</h2>
-          <span className="text-xs text-stone-500">{part + 1} of {PARTS.length}</span>
+          <h2 className="font-sans text-sm font-semibold text-[var(--text-primary)]">{PARTS[part].title}</h2>
+          <span className="text-xs text-[var(--text-secondary)]">{part + 1} of {PARTS.length}</span>
         </div>
         <div className="mt-2 flex gap-1.5" aria-hidden>
-          {PARTS.map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i <= part ? "bg-brand-400" : "bg-stone-200"}`} />)}
+          {PARTS.map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i <= part ? "bg-[var(--accent-primary)]" : "bg-[var(--border-color)]"}`} />)}
         </div>
 
         {notice && part === 0 && <div className="mt-5"><Alert tone="info">{notice}</Alert></div>}
@@ -349,12 +284,12 @@ function DetailsStep({ boot, college, details, setDetails, onBack, onSent, notic
                     <datalist id={deptList}>{departments.map((d) => <option key={d} value={d} />)}</datalist>
                   </FieldShell>
                   <fieldset>
-                    <legend className="mb-1.5 text-sm font-medium text-stone-700">Current year of study</legend>
+                    <legend className="mb-1.5 text-sm font-medium text-[var(--text-primary)]">Current year of study</legend>
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                       {boot.years.map((y) => {
                         const on = details.year_of_study === y.value;
                         return (
-                          <label key={y.value} className={`relative cursor-pointer rounded-xl border px-2 py-2.5 text-center text-sm font-medium transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-brand-500/30 ${on ? "border-brand-600 bg-brand-50 text-stone-900" : "border-stone-200 bg-white text-stone-600 hover:border-stone-300"}`}>
+                          <label key={y.value} className={`relative cursor-pointer rounded-xl border px-2 py-2.5 text-center text-sm font-medium transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--accent-tint)] ${on ? "border-[var(--accent-primary)] bg-[var(--accent-tint)] text-[var(--text-primary)]" : "border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--surface-soft)]"}`}>
                             <input type="radio" name="year" value={y.value} checked={on} className="sr-only"
                               onChange={() => { set("year_of_study")(y.value); setTouched((t) => ({ ...t, year_of_study: true })); }} />
                             {y.label}
@@ -362,7 +297,7 @@ function DetailsStep({ boot, college, details, setDetails, onBack, onSent, notic
                         );
                       })}
                     </div>
-                    {show("year_of_study") && <p role="alert" className="mt-1.5 text-[13px] text-rose-700">{show("year_of_study")}</p>}
+                    {show("year_of_study") && <p role="alert" className="mt-1.5 text-[13px] text-[var(--status-danger-fg)]">{show("year_of_study")}</p>}
                   </fieldset>
                 </>
               )}
@@ -372,8 +307,8 @@ function DetailsStep({ boot, college, details, setDetails, onBack, onSent, notic
                     autoComplete="new-password" min={boot.password_min} avoid={[fullEmail.split("@")[0], details.student_id]} meter />
                   <PasswordField label="Confirm password" value={details.confirm_password} onChange={set("confirm_password")} onBlur={blur("confirm_password")}
                     error={show("confirm_password")} autoComplete="new-password" min={boot.password_min} />
-                  <p className="text-[13px] text-stone-500">
-                    We'll send a 6-digit code to <span className="font-medium text-stone-700">{fullEmail}</span> to confirm it's you.
+                  <p className="text-[13px] text-[var(--text-secondary)]">
+                    We&apos;ll send a 6-digit code to <span className="font-mono font-medium text-[var(--text-primary)]">{fullEmail}</span> to confirm it&apos;s you.
                   </p>
                 </>
               )}
@@ -470,19 +405,19 @@ export function CodeEntry({ code, onSubmit, onResent, onRestart, title, extra, s
         <OtpInput value={otp} onChange={(v) => { setOtp(v); setError(null); }} onComplete={extra ? undefined : (v) => submit(v)}
           disabled={busy} invalid={!!error} label="6-digit verification code" />
       </motion.div>
-      <p className="mt-3 text-center text-[13px] text-stone-500" aria-live="polite">
-        {expiresLeft > 0 && !expired ? <>Code expires in <span className="tabular-nums text-stone-700">{mmss(expiresLeft)}</span></> : "This code has expired. Ask for a new one below."}
+      <p className="mt-3 text-center text-[13px] text-[var(--text-secondary)]" aria-live="polite">
+        {expiresLeft > 0 && !expired ? <>Code expires in <span className="font-mono tabular-nums text-[var(--text-primary)]">{mmss(expiresLeft)}</span></> : "This code has expired. Ask for a new one below."}
       </p>
       {extra && <div className="mt-6 space-y-4">{extra}</div>}
       {error && <div className="mt-4"><Alert>{error}</Alert></div>}
       {info && <div className="mt-4"><Alert tone="success">{info}</Alert></div>}
       <PrimaryButton type="submit" busy={busy} className="mt-6 w-full">{submitLabel}</PrimaryButton>
-      <div className="mt-4 text-center text-sm text-stone-500">
-        Didn't get it? Check spam, or{" "}
+      <div className="mt-4 text-center text-sm text-[var(--text-secondary)]">
+        Didn&apos;t get it? Check spam, or{" "}
         {resendLeft > 0 ? (
-          <span>resend in <span className="tabular-nums text-stone-700">{mmss(resendLeft)}</span></span>
+          <span>resend in <span className="font-mono tabular-nums text-[var(--text-primary)]">{mmss(resendLeft)}</span></span>
         ) : (
-          <button type="button" onClick={resend} className="font-medium text-brand-700 hover:text-brand-800">send a new code</button>
+          <button type="button" onClick={resend} className="font-medium text-[var(--accent-primary)] hover:underline">send a new code</button>
         )}
       </div>
     </form>
@@ -499,13 +434,13 @@ function VerifyStep({ college, code, setCode, onBack, onRestart, onVerified }: {
           onSubmit={async (otp) => onVerified(await api.post<SignedIn>("/api/v1/auth/register/verify", { otp }))}
           title={
             <div className="text-center">
-              <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-200">
+              <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--accent-tint)] text-[var(--accent-primary)] ring-1 ring-[var(--border-color)]">
                 <Mail className="size-6" aria-hidden />
               </span>
-              <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-stone-900">Check your college inbox</h1>
-              <p className="mt-2 text-sm text-stone-500">
-                We sent a 6-digit code to <span className="break-all font-medium text-stone-700">{code.email}</span>.
-                It confirms you're a student at {college.short_name || college.name}.
+              <h1 className="mt-5 font-display text-2xl tracking-tight text-[var(--text-primary)]">Check your college inbox</h1>
+              <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                We sent a 6-digit code to <span className="break-all font-mono font-medium text-[var(--text-primary)]">{code.email}</span>.
+                It confirms you&apos;re a student at {college.short_name || college.name}.
               </p>
             </div>
           } />
@@ -529,21 +464,21 @@ function DoneStep({ result, college }: { result: SignedIn; college: OnboardColle
     <div className="mx-auto max-w-md text-center">
       <SuccessCheck />
       <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}
-        className="mt-6 text-3xl font-extrabold tracking-tight text-stone-900 sm:text-4xl">You're officially connected!</motion.h1>
-      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-3 text-stone-500">
+        className="mt-6 font-display text-3xl tracking-tight text-[var(--text-primary)] sm:text-4xl">You&apos;re officially connected!</motion.h1>
+      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-3 text-[var(--text-secondary)]">
         Welcome to Campus Retain. Your campus community is ready.
       </motion.p>
-      <motion.dl initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className={`${panel} mt-8 divide-y divide-white/10 !p-0 text-left`}>
+      <motion.dl initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className={`${panel} mt-8 divide-y divide-[var(--border-color)] !p-0 text-left`}>
         {rows.map((r) => (
           <div key={r.label} className="flex items-center justify-between gap-4 px-5 py-3.5">
-            <dt className="text-sm text-stone-500">{r.label}</dt>
-            <dd className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-stone-900">
+            <dt className="text-sm text-[var(--text-secondary)]">{r.label}</dt>
+            <dd className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]">
               <span className="truncate">{r.value}</span>
-              {r.verified && <BadgeCheck className="size-4 shrink-0 text-brand-600" aria-label="Verified" />}
+              {r.verified && <BadgeCheck className="size-4 shrink-0 text-[var(--accent-primary)]" aria-label="Verified" />}
             </dd>
           </div>
         ))}
-        <div className="flex items-center gap-2 px-5 py-3.5 text-sm text-brand-800">
+        <div className="flex items-center gap-2 px-5 py-3.5 text-sm text-[var(--accent-primary)]">
           <ShieldCheck className="size-4" aria-hidden /> Registration complete
         </div>
       </motion.dl>

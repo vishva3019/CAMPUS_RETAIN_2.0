@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, setCsrfToken } from "./api";
+import { useBindSessionRoleTheme } from "./theme";
 import type { Session } from "./types";
 
 interface Ctx {
@@ -15,6 +16,8 @@ const SessionContext = createContext<Ctx | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useBindSessionRoleTheme(session?.user);
 
   const refresh = useCallback(async () => {
     try {
@@ -66,6 +69,10 @@ export function useSession() {
   const ctx = useContext(SessionContext);
   if (!ctx) throw new Error("useSession outside SessionProvider");
   return ctx;
+}
+
+export function useOptionalSession() {
+  return useContext(SessionContext);
 }
 
 export const STAFF_PERMS = ["claims.review", "items.manage", "collection.verify"];
