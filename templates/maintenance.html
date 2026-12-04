@@ -318,6 +318,10 @@
             color: #fbbf24; font-size: 0.8rem; font-weight: 700; text-align: center;
         }
     </style>
+    <script type="module">
+        import { injectSpeedInsights } from 'https://cdn.jsdelivr.net/npm/@vercel/speed-insights@2.0.0/dist/index.js';
+        injectSpeedInsights();
+    </script>
 </head>
 <body>
     <canvas id="constellation" aria-hidden="true"></canvas>

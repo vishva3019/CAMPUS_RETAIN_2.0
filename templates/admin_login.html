@@ -15,6 +15,10 @@
             @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
         }
     </style>
+    <script type="module">
+        import { injectSpeedInsights } from 'https://cdn.jsdelivr.net/npm/@vercel/speed-insights@2.0.0/dist/index.js';
+        injectSpeedInsights();
+    </script>
 </head>
 <body class="min-h-screen bg-ivory text-stone-900 flex items-center justify-center p-5">
     <div class="glow-a" aria-hidden="true"></div>
