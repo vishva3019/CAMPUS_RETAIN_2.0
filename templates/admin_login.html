@@ -1,64 +1,153 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-role-theme="admin">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff sign-in | Campus Retain</title>
+    <title>Staff Sign-In | Campus Retain</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     {% include "partials/theme.html" %}
     <style>
-        .glow-a, .glow-b { position: fixed; border-radius: 9999px; filter: blur(70px); pointer-events: none; }
-        .glow-a { width: 30rem; height: 30rem; left: -10rem; top: -12rem; background: rgba(147, 197, 253, .55); }
-        .glow-b { width: 26rem; height: 26rem; right: -10rem; bottom: -10rem; background: rgba(165, 243, 252, .45); }
+        .ops-grid {
+            background-image: linear-gradient(to right, rgba(104, 119, 133, 0.06) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(104, 119, 133, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
         @media (prefers-reduced-motion: no-preference) {
-            .rise { animation: rise .6s cubic-bezier(.22, 1, .36, 1) both; }
-            @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+            .rise { animation: rise .45s cubic-bezier(.22, 1, .36, 1) both; }
+            @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         }
     </style>
 </head>
-<body class="min-h-screen bg-ivory text-stone-900 flex items-center justify-center p-5">
-    <div class="glow-a" aria-hidden="true"></div>
-    <div class="glow-b" aria-hidden="true"></div>
-
-    <main class="relative w-full max-w-md rise">
-        <a href="/" class="flex items-center justify-center gap-2.5 mb-8">
-            <img src="/static/favicon.svg" alt="" class="w-10 h-10">
-            <span class="font-display text-xl font-extrabold">Campus <span class="text-brand-700">Retain</span></span>
+<body class="min-h-dvh flex flex-col ops-grid">
+    <header class="mx-auto flex w-full max-w-5xl items-center justify-between px-4 pt-5 sm:px-6">
+        <a href="/" class="flex items-center gap-2.5 rounded-lg font-semibold tracking-tight" style="color: var(--text-primary);">
+            <svg viewBox="0 0 64 64" class="size-9 shrink-0" aria-hidden="true">
+                <rect width="64" height="64" rx="18" fill="var(--accent-primary)" />
+                <path d="M50 14L13 30l14 5 4 15 6-10 10 6z" fill="#ffffff" />
+                <path d="M27 35l23-21-13 26" fill="rgba(255,255,255,0.68)" />
+            </svg>
+            <div>
+                <span class="block text-[16px] font-bold leading-tight">Campus <span style="color: var(--accent-primary);">Retain</span></span>
+                <span class="block text-[11px] font-medium" style="color: var(--text-secondary);">Operations &amp; Staff Portal</span>
+            </div>
         </a>
 
-        <div class="bg-white border border-stone-200 rounded-3xl shadow-xl shadow-stone-900/[0.04] p-7 sm:p-9">
-            <h1 class="text-3xl font-extrabold text-center">Staff sign-in</h1>
-            <p class="text-center text-stone-500 mt-2 text-[15px]">For college admins, moderators, security staff and platform admins.</p>
-
-            {% if error %}
-            <div role="alert" class="mt-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ error }}</div>
-            {% endif %}
-            {% if success %}
-            <div role="status" class="mt-6 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">{{ success }}</div>
-            {% endif %}
-
-            <form action="/admin_login" method="POST" class="mt-7 space-y-5">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div>
-                    <label for="email" class="block text-sm font-semibold text-stone-700 mb-1.5">Email</label>
-                    <input id="email" type="email" name="email" placeholder="you@yourcollege.edu.in" required autocomplete="username"
-                           class="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-3 text-[15px] placeholder:text-stone-400 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-500/20">
-                </div>
-                <div>
-                    <label for="password" class="block text-sm font-semibold text-stone-700 mb-1.5">Password</label>
-                    <input id="password" type="password" name="password" required autocomplete="current-password"
-                           class="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-3 text-[15px] outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-500/20">
-                </div>
-                <button type="submit"
-                        class="w-full rounded-xl bg-brand-700 py-3.5 text-[15px] font-semibold text-ivory shadow-lg shadow-brand-900/20 transition hover:bg-brand-800 active:scale-[0.99]">
-                    Sign in
-                </button>
-            </form>
+        <div class="flex items-center gap-2.5">
+            <a href="/app/signin" class="rounded-full px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+               style="color: var(--text-secondary); border: 1px solid var(--border-color); background: var(--bg-secondary);">
+                Student sign-in
+            </a>
+            <button type="button" onclick="toggleCrColorMode()" aria-label="Toggle color mode"
+                    class="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition"
+                    style="color: var(--text-primary); border: 1px solid var(--border-color); background: var(--bg-secondary);">
+                <svg id="cr-theme-sun" class="size-4" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41M17.66 17.66l1.41 1.41M2 12h2m16 0h2m-15.07 7.07 1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                <svg id="cr-theme-moon" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                <span id="cr-theme-label" class="hidden sm:inline">Dark</span>
+            </button>
         </div>
+    </header>
 
-        <p class="text-center text-sm text-stone-500 mt-6">
-            Student? <a href="/app/signin" class="font-semibold text-brand-700 hover:text-brand-800">Sign in here</a>
-        </p>
+    <main class="flex flex-1 items-center justify-center px-4 py-10">
+        <div class="w-full max-w-md rise">
+            <div class="text-center mb-6">
+                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
+                      style="background: var(--accent-tint); color: var(--accent-primary);">
+                    Verified Staff Access
+                </span>
+                <h1 id="staffTitle" class="mt-3 text-3xl font-bold tracking-tight" style="color: var(--text-primary);">Staff sign-in</h1>
+                <p id="staffSubtitle" class="mt-1.5 text-sm" style="color: var(--text-secondary);">
+                    For college admins, moderators, security desk staff, and platform admins.
+                </p>
+            </div>
+
+            <div class="rounded-3xl p-6 shadow-xl sm:p-8"
+                 style="background: var(--bg-secondary); border: 1px solid var(--border-color);">
+                {% if error %}
+                <div role="alert" class="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-700 dark:text-rose-300">
+                    {{ error }}
+                </div>
+                {% endif %}
+                {% if success %}
+                <div role="status" class="mb-5 rounded-xl px-4 py-3 text-sm font-medium"
+                     style="background: var(--accent-tint); color: var(--accent-primary); border: 1px solid var(--border-color);">
+                    {{ success }}
+                </div>
+                {% endif %}
+
+                <form id="staffAuthForm" action="/admin_login" method="POST" class="space-y-5">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div>
+                        <label for="email" class="mb-1.5 block text-sm font-semibold" style="color: var(--text-primary);">Work / Admin Email</label>
+                        <input id="email" type="email" name="email" placeholder="you@yourcollege.edu.in" required autocomplete="username"
+                               class="w-full rounded-xl px-3.5 py-3 text-[15px] outline-none transition"
+                               style="background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color);">
+                    </div>
+
+                    <div id="staffPasswordRow">
+                        <div class="mb-1.5 flex items-center justify-between gap-2">
+                            <label for="password" class="block text-sm font-semibold" style="color: var(--text-primary);">Password</label>
+                            <button type="button" onclick="enterStaffForgotMode()"
+                                    class="text-xs font-semibold hover:underline focus:outline-none"
+                                    style="color: var(--accent-primary);">
+                                Forgot password?
+                            </button>
+                        </div>
+                        <input id="password" type="password" name="password" required autocomplete="current-password"
+                               class="w-full rounded-xl px-3.5 py-3 text-[15px] outline-none transition"
+                               style="background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color);">
+                    </div>
+
+                    <button id="staffSubmitBtn" type="submit"
+                            class="w-full rounded-xl py-3.5 text-[15px] font-semibold shadow-md transition hover:opacity-95 active:scale-[0.99]"
+                            style="background: var(--accent-primary); color: var(--accent-contrast);">
+                        Sign in
+                    </button>
+
+                    <button id="staffBackBtn" type="button" onclick="exitStaffForgotMode()" style="display:none; color: var(--text-secondary);"
+                            class="w-full rounded-xl py-2.5 text-sm font-medium transition hover:underline">
+                        &larr; Back to staff sign-in
+                    </button>
+                </form>
+            </div>
+
+            <p class="mt-6 text-center text-sm" style="color: var(--text-secondary);">
+                Student looking to sign in or register?
+                <a href="/app/signin" class="font-semibold hover:underline" style="color: var(--accent-primary);">Student sign-in</a>
+            </p>
+        </div>
     </main>
+
+    <script>
+        (function syncToggleUi() {
+            var dark = document.documentElement.getAttribute("data-color-mode") === "dark";
+            var sun = document.getElementById("cr-theme-sun");
+            var moon = document.getElementById("cr-theme-moon");
+            var label = document.getElementById("cr-theme-label");
+            if (sun && moon) {
+                sun.style.display = dark ? "block" : "none";
+                moon.style.display = dark ? "none" : "block";
+            }
+            if (label) label.textContent = dark ? "Light" : "Dark";
+        })();
+
+        function enterStaffForgotMode() {
+            document.getElementById("staffAuthForm").action = "/forgot-password";
+            document.getElementById("staffPasswordRow").style.display = "none";
+            document.getElementById("password").required = false;
+            document.getElementById("staffTitle").textContent = "Reset staff password";
+            document.getElementById("staffSubtitle").textContent = "Enter your account email and we'll send a 6-digit verification code.";
+            document.getElementById("staffSubmitBtn").textContent = "Send reset code";
+            document.getElementById("staffBackBtn").style.display = "block";
+        }
+        function exitStaffForgotMode() {
+            document.getElementById("staffAuthForm").action = "/admin_login";
+            document.getElementById("staffPasswordRow").style.display = "block";
+            document.getElementById("password").required = true;
+            document.getElementById("staffTitle").textContent = "Staff sign-in";
+            document.getElementById("staffSubtitle").textContent = "For college admins, moderators, security desk staff, and platform admins.";
+            document.getElementById("staffSubmitBtn").textContent = "Sign in";
+            document.getElementById("staffBackBtn").style.display = "none";
+        }
+    </script>
 </body>
 </html>

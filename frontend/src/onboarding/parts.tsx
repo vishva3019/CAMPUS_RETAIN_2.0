@@ -12,17 +12,16 @@ import { ThemeToggle } from "../components/ui";
 export { BrandMark };
 
 function Backdrop() {
-  const reduce = useReducedMotion();
-  const drift = (x: number, y: number) => (reduce ? undefined : { x: [0, x, 0], y: [0, y, 0] });
   return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
-      <div className="absolute inset-0 bg-[var(--bg-primary)]" />
-      <motion.div className="absolute -left-40 -top-40 size-[34rem] rounded-full bg-[var(--accent-tint)] blur-3xl"
-        animate={drift(60, 40)} transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }} />
-      <motion.div className="absolute -right-48 top-1/3 size-[30rem] rounded-full bg-[var(--accent-secondary)]/15 blur-3xl"
-        animate={drift(-50, 60)} transition={{ duration: 26, repeat: Infinity, ease: "easeInOut" }} />
-      <motion.div className="absolute -bottom-56 left-1/4 size-[28rem] rounded-full bg-[var(--surface-soft)] blur-3xl"
-        animate={drift(40, -40)} transition={{ duration: 30, repeat: Infinity, ease: "easeInOut" }} />
+    <div className="pointer-events-none fixed inset-0 bg-[var(--bg-primary)]" aria-hidden>
+      <div
+        className="absolute inset-0 opacity-[0.22]"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, var(--border-color) 1px, transparent 1px), linear-gradient(to bottom, var(--border-color) 1px, transparent 1px)",
+          backgroundSize: "48px 48px",
+        }}
+      />
     </div>
   );
 }
@@ -55,8 +54,8 @@ export const STEPS = ["Welcome", "Select College", "Student Details", "Verify Em
 export function Progress({ step }: { step: number }) {
   return (
     <nav aria-label="Sign-up progress" className="mx-auto mt-6 w-full max-w-2xl">
-      <p className="mb-2 text-center text-xs font-medium text-stone-500 sm:hidden">
-        Step {step + 1} of {STEPS.length} · <span className="text-stone-700">{STEPS[step]}</span>
+      <p className="mb-2 text-center text-xs font-medium text-[var(--text-secondary)] sm:hidden">
+        Step {step + 1} of {STEPS.length} · <span className="text-[var(--text-primary)]">{STEPS[step]}</span>
       </p>
       <ol className="flex items-center gap-2">
         {STEPS.map((label, i) => {
@@ -89,10 +88,13 @@ export const panel = "rounded-3xl border border-[var(--border-color)] bg-[var(--
 export const fieldCls =
   "w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3.5 py-2.5 text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 outline-none transition focus:border-[var(--accent-primary)] focus:ring-4 focus:ring-[var(--accent-tint)] aria-[invalid=true]:border-rose-500";
 
-export function FieldShell({ id, label, error, hint, children }: { id: string; label: string; error?: string | null; hint?: ReactNode; children: ReactNode }) {
+export function FieldShell({ id, label, labelRight, error, hint, children }: { id: string; label: string; labelRight?: ReactNode; error?: string | null; hint?: ReactNode; children: ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">{label}</label>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <label htmlFor={id} className="block text-sm font-medium text-[var(--text-primary)]">{label}</label>
+        {labelRight}
+      </div>
       {children}
       {error ? (
         <motion.p id={`${id}-error`} role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-1.5 text-[13px] text-[var(--status-danger-fg)]">{error}</motion.p>
@@ -150,15 +152,15 @@ export function CollegeEmailField({ college, value, onChange, error, onBlur, aut
   );
 }
 
-export function PasswordField({ label, value, onChange, error, autoComplete, min, avoid = [], meter = false, onBlur }: {
-  label: string; value: string; onChange: (v: string) => void; error?: string | null; autoComplete: string; min: number; avoid?: string[]; meter?: boolean; onBlur?: () => void;
+export function PasswordField({ label, labelRight, value, onChange, error, autoComplete, min, avoid = [], meter = false, onBlur }: {
+  label: string; labelRight?: ReactNode; value: string; onChange: (v: string) => void; error?: string | null; autoComplete: string; min: number; avoid?: string[]; meter?: boolean; onBlur?: () => void;
 }) {
   const id = useId();
   const [show, setShow] = useState(false);
   const s = passwordStrength(value, min, avoid);
   const colors = ["bg-rose-500", "bg-rose-500", "bg-amber-500", "bg-emerald-500", "bg-[var(--accent-primary)]"];
   return (
-    <FieldShell id={id} label={label} error={error}>
+    <FieldShell id={id} label={label} labelRight={labelRight} error={error}>
       <div className="relative">
         <input id={id} type={show ? "text" : "password"} autoComplete={autoComplete} value={value} maxLength={128}
           onChange={(e) => onChange(e.target.value)} onBlur={onBlur} aria-invalid={!!error}

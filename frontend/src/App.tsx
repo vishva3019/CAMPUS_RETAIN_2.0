@@ -33,6 +33,8 @@ export function App() {
             <Route path="welcome" element={<Onboarding start="welcome" />} />
             <Route path="join" element={<Onboarding start="college" />} />
             <Route path="signin" element={<SignIn />} />
+            <Route path="forgot-password" element={<SignIn initialMode="forgot" />} />
+            <Route path="reset-password" element={<SignIn initialMode="forgot" />} />
             <Route path="*" element={<Suspense fallback={loading}><MemberApp /></Suspense>} />
           </Routes>
         </ToastProvider>

@@ -3,208 +3,113 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | Campus Retain</title>
+    <title>Sign In | Campus Retain</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     {% include "partials/theme.html" %}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
-    
-    <style>
-        body { font-family: var(--font-sans); }
-        @keyframes meshGradient {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-        .vibrant-bg {
-            background: linear-gradient(-45deg, #eef2ff, #f5f3ff, #f9b4ed, #f0fdf4);
-            background-size: 300% 300%;
-            animation: meshGradient 12s ease infinite;
-        }
-    </style>
 </head>
-<body class="vibrant-bg min-h-screen flex flex-col justify-between p-6 relative overflow-x-hidden select-none">
+<body class="min-h-dvh flex flex-col justify-between">
+    <header class="mx-auto flex w-full max-w-5xl items-center justify-between px-4 pt-5 sm:px-6">
+        <a href="/" class="flex items-center gap-2.5 rounded-lg font-semibold tracking-tight" style="color: var(--text-primary);">
+            <svg viewBox="0 0 64 64" class="size-9 shrink-0" aria-hidden="true">
+                <rect width="64" height="64" rx="18" fill="var(--accent-primary)" />
+                <path d="M50 14L13 30l14 5 4 15 6-10 10 6z" fill="#ffffff" />
+                <path d="M27 35l23-21-13 26" fill="rgba(255,255,255,0.68)" />
+            </svg>
+            <span style="font-family: var(--font-editorial); font-size: 18px;">
+                Campus <span style="color: var(--accent-primary);">Retain</span>
+            </span>
+        </a>
+        <div class="flex items-center gap-2.5">
+            <a href="/admin_login" class="rounded-full px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+               style="color: var(--text-secondary); border: 1px solid var(--border-color); background: var(--bg-secondary);">
+                Staff sign-in
+            </a>
+            <button type="button" onclick="toggleCrColorMode()" aria-label="Toggle color mode"
+                    class="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition"
+                    style="color: var(--text-primary); border: 1px solid var(--border-color); background: var(--bg-secondary);">
+                <svg id="cr-theme-sun" class="size-4" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41M17.66 17.66l1.41 1.41M2 12h2m16 0h2m-15.07 7.07 1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                <svg id="cr-theme-moon" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                <span id="cr-theme-label" class="hidden sm:inline">Dark</span>
+            </button>
+        </div>
+    </header>
 
-    <!-- Decorative grid system pattern overlay to eliminate background emptiness -->
-    <div class="absolute inset-0 bg-[linear-gradient(to_right,#80808007_1px,transparent_1px),linear-gradient(to_bottom,#80808007_1px,transparent_1px)] bg-[size:20px_30px] pointer-events-none"></div>
-
-    <!-- Central Authentication Unit Wrapper -->
-    <div class="flex-grow flex items-center justify-center w-full relative z-10 py-10">
-        <div class="w-full max-w-md bg-white/90 backdrop-blur-xl rounded-[2.5rem] shadow-[0_30px_70px_rgba(109,40,217,0.12)] overflow-hidden border border-white/60 transform transition-all duration-500 hover:shadow-[0_40px_80px_rgba(109,40,217,0.18)] animate__animated animate__fadeInUp">
-            
-            <div class="p-9 pb-8 bg-gradient-to-br from-violet-600 via-indigo-600 to-purple-700 text-center text-white relative overflow-hidden">
-                <div class="absolute -top-6 -right-6 w-36 h-36 bg-amber-400 rounded-full opacity-20 blur-xl animate-pulse"></div>
-                <div class="absolute -bottom-10 -left-6 w-36 h-36 bg-fuchsia-400 rounded-full opacity-30 blur-2xl"></div>
-                
-                <!-- Fixed Section: Swapped text placeholder 'C' for the official vector shield emblem -->
-                <div class="w-14 h-14 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-[0_8px_20px_rgba(0,0,0,0.1)] transform transition duration-500 hover:scale-110 hover:rotate-3 cursor-default animate__animated animate__float">
-                    <svg class="w-7 h-7 text-white drop-shadow-[0_2px_8px_rgba(255,255,255,0.3)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                    </svg>
-                </div>
-                <h1 id="headerTitle" class="text-2xl font-extrabold tracking-tight relative z-10 bg-gradient-to-b from-white to-indigo-100 text-transparent bg-clip-text">Campus Retain</h1>
-                <p id="headerSubtitle" class="text-indigo-200/90 text-xs font-semibold uppercase tracking-widest mt-1.5 relative z-10">{{ college.name if college else "Student Portal" }}</p>
+    <main class="flex flex-1 items-center justify-center px-4 py-10">
+        <div class="w-full max-w-md">
+            <div class="text-center mb-6">
+                <p id="headerSubtitle" class="text-xs font-semibold uppercase tracking-wider" style="color: var(--accent-primary);">
+                    {{ college.name if college else "Student Portal" }}
+                </p>
+                <h1 id="headerTitle" class="mt-2 text-3xl tracking-tight" style="font-family: var(--font-editorial); color: var(--text-primary);">
+                    Welcome back
+                </h1>
             </div>
-            
-            <div class="p-9">
+
+            <div class="rounded-3xl p-6 shadow-xl sm:p-8"
+                 style="background: var(--bg-secondary); border: 1px solid var(--border-color);">
                 {% if error %}
-                <div class="bg-rose-50 border border-rose-100 text-rose-600 px-4 py-3.5 rounded-2xl mb-6 text-sm font-semibold flex items-center gap-3 animate__animated animate__shakeX">
-                    <div class="p-1 rounded-lg bg-rose-500 text-white shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg></div>
-                    <span>{{ error }}</span>
+                <div role="alert" class="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-700 dark:text-rose-300">
+                    {{ error }}
                 </div>
                 {% endif %}
 
                 {% if success %}
-                <div class="bg-emerald-50 border border-emerald-100 text-emerald-600 px-4 py-3.5 rounded-2xl mb-6 text-sm font-semibold flex items-center gap-3 animate__animated animate__pulse">
-                    <div class="p-1 rounded-lg bg-emerald-500 text-white shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg></div>
-                    <span>{{ success }}</span>
+                <div role="status" class="mb-5 rounded-xl px-4 py-3 text-sm font-medium"
+                     style="background: var(--accent-tint); color: var(--accent-primary); border: 1px solid var(--border-color);">
+                    {{ success }}
                 </div>
                 {% endif %}
 
                 <form id="authForm" action="{{ url_for('auth.login', slug=college.slug) if college else url_for('auth.login') }}" method="POST" class="space-y-5">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="animate__animated animate__fadeIn animate__delay-1s">
-                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Organization Email</label>
-                        <input type="email" id="loginEmail" name="email" placeholder="{{ 'you@' ~ college.domains[0].domain if college and college.domains else 'you@yourcollege.edu.in' }}" required 
-                               class="w-full border border-slate-200/80 p-3.5 rounded-xl bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all duration-300 text-slate-700 font-medium placeholder:text-slate-400/80 shadow-inner">
+                    <div>
+                        <label for="loginEmail" class="mb-1.5 block text-sm font-semibold" style="color: var(--text-primary);">Organization Email</label>
+                        <input type="email" id="loginEmail" name="email" placeholder="{{ 'you@' ~ college.domains[0].domain if college and college.domains else 'you@yourcollege.edu.in' }}" required
+                               class="w-full rounded-xl px-3.5 py-3 text-[15px] outline-none transition"
+                               style="background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color);">
                     </div>
 
-                    <div id="passwordFieldContainer" class="animate__animated animate__fadeIn animate__delay-1s relative">
-                        <div class="flex justify-between items-center mb-2">
-                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Password</label>
-                            <button type="button" onclick="switchToForgotMode()" class="text-xs font-bold text-violet-600 hover:text-violet-700 focus:outline-none transition">Forgot Password?</button>
+                    <div id="passwordFieldContainer">
+                        <div class="mb-1.5 flex items-center justify-between gap-2">
+                            <label for="loginPassword" class="block text-sm font-semibold" style="color: var(--text-primary);">Password</label>
+                            <button type="button" onclick="switchToForgotMode()" class="text-xs font-semibold hover:underline focus:outline-none" style="color: var(--accent-primary);">
+                                Forgot password?
+                            </button>
                         </div>
-                        <input type="password" id="loginPassword" name="password" placeholder="••••••••" required 
-                               class="w-full border border-slate-200/80 p-3.5 rounded-xl bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all duration-300 text-slate-700 font-medium placeholder:text-slate-400/80 shadow-inner">
+                        <input type="password" id="loginPassword" name="password" placeholder="Enter your password" required
+                               class="w-full rounded-xl px-3.5 py-3 text-[15px] outline-none transition"
+                               style="background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color);">
                     </div>
-                    
+
                     <button type="submit" id="submitBtn"
-                            class="w-full py-4 mt-6 bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-xl font-bold hover:from-violet-700 hover:to-indigo-700 transition-all duration-300 shadow-[0_10px_25px_rgba(109,40,217,0.25)] hover:shadow-[0_12px_30px_rgba(109,40,217,0.4)] flex justify-center items-center transform active:scale-[0.98] text-sm tracking-wide group animate__animated animate__fadeInUp animate__delay-1s">
-                        <span id="btnText">Login or Register</span>
-                        <svg class="w-4 h-4 ml-2 transform transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-                        </svg>
+                            class="w-full rounded-xl py-3.5 text-[15px] font-semibold shadow-md transition hover:opacity-95 active:scale-[0.99]"
+                            style="background: var(--accent-primary); color: var(--accent-contrast);">
+                        <span id="btnText">Sign in</span>
                     </button>
                 </form>
-                
-                <div class="mt-8 pt-6 border-t border-slate-100/80 text-center animate__animated animate__fadeIn animate__delay-1s">
-                    <a href="/admin_login" class="inline-block text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-violet-600 transition-colors duration-300 decoration-2 underline-offset-4 hover:underline">
-                        Administrative Terminal Access
-                    </a>
-                </div>
             </div>
         </div>
-    </div>
+    </main>
 
-    <!-- Premium Campus Footer Integration -->
-    <footer class="w-full py-5 text-center px-4 relative z-10 border-t border-slate-200/20 bg-white/10 backdrop-blur-md rounded-t-3xl animate__animated animate__fadeIn">
-        <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-medium text-slate-500">
-            <div class="flex items-center gap-1.5 justify-center md:justify-start">
-                <span>© 2026</span>
-                <span class="font-bold text-slate-800">Campus Retain</span>
-                <span class="text-slate-300">|</span>
-                <span class="text-slate-400 font-semibold">{{ college.name if college else "Lost &amp; found for colleges" }}</span>
-            </div>
-            
-            <div class="flex gap-4 items-center justify-center text-slate-400 font-semibold">
-                <button type="button" onclick="openLegalModal('privacy')" class="hover:text-violet-600 transition focus:outline-none">Privacy Policy</button>
-                <span class="w-1 h-1 bg-slate-300 rounded-full"></span>
-                <button type="button" onclick="openLegalModal('terms')" class="hover:text-violet-600 transition focus:outline-none">Terms of Service</button>
-                <span class="w-1 h-1 bg-slate-300 rounded-full"></span>
-                <button type="button" onclick="openLegalModal('support')" class="hover:text-violet-600 transition focus:outline-none">Help &amp; Support</button>
-            </div>
-            
-            <div class="text-[10px] text-slate-400/80 font-bold uppercase tracking-wider">
-                All Rights Reserved.
-            </div>
+    <footer class="border-t py-5 text-center px-4" style="border-color: var(--border-color); color: var(--text-secondary);">
+        <div class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 text-xs sm:flex-row">
+            <span>&copy; 2026 Campus Retain · {{ college.name if college else "Lost & found for colleges" }}</span>
+            <a href="/admin_login" class="font-semibold hover:underline" style="color: var(--accent-primary);">Staff &amp; Admin Access</a>
         </div>
     </footer>
 
-    <!-- DYNAMIC LEGAL MODAL CONTAINER -->
-    <div id="legalModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center px-4 bg-slate-950/40 backdrop-blur-sm transition-all duration-300">
-        <div class="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-100 animate__animated animate__zoomIn animate__fast flex flex-col max-h-[80vh]">
-            
-            <!-- Modal Header -->
-            <div class="p-6 bg-gradient-to-r from-violet-600 to-indigo-600 text-white flex justify-between items-center shrink-0">
-                <h3 id="modalTitle" class="text-lg font-bold tracking-tight">Document View</h3>
-                <button type="button" onclick="closeLegalModal()" class="text-white/80 hover:text-white hover:bg-white/10 p-1.5 rounded-full transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
-            </div>
-            
-            <!-- Modal Content (Scrollable Text Area) -->
-            <div id="modalContent" class="p-8 overflow-y-auto text-sm text-slate-600 space-y-4 font-medium leading-relaxed">
-                <!-- Injected dynamically by JavaScript -->
-            </div>
-            
-            <!-- Modal Footer Button -->
-            <div class="p-5 bg-slate-50 border-t border-slate-100 flex justify-end shrink-0">
-                <button type="button" onclick="closeLegalModal()" class="px-5 py-2 bg-slate-950 text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-slate-800 transition shadow-md">
-                    Acknowledge
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <template id="supportTpl">
-        <p class="font-bold text-slate-800 text-base">Need help?</p>
-        {% if college %}
-            <p>Lost-and-found handovers at {{ college.name }} are handled by your college.</p>
-            {% if college.support_office %}<p><strong>Office:</strong> {{ college.support_office }}</p>{% endif %}
-            {% if college.contact_email %}<p><strong>Email:</strong> {{ college.contact_email }}</p>{% endif %}
-        {% else %}
-            <p>Sign in with your college email. Pickup and handover are handled by your college's lost-and-found office, shown after you sign in.</p>
-        {% endif %}
-        <p class="mt-4">Forgot your password? Use <strong>Forgot Password?</strong> on this page to get a one-time code by email.</p>
-    </template>
-
     <script>
-        const legalContent = {
-            privacy: {
-                title: "Privacy Policy",
-                html: `
-                    <p class="font-bold text-slate-800 text-base">Data Processing Parameters</p>
-                    <p>Campus Retain keeps each college's data separate. Your account, reports and claims are only visible to your own college's staff.</p>
-                    <p class="font-bold text-slate-800 mt-4">Information We Log</p>
-                    <ul class="list-disc pl-5 space-y-1 text-xs">
-                        <li>Official student organization email endpoints mapped during authentication routing.</li>
-                        <li>Claim property telemetry validation descriptions supplied intentionally by claimants.</li>
-                        <li>Internal platform activity counters monitored directly by our deployment cluster.</li>
-                    </ul>
-                    <p class="font-bold text-slate-800 mt-4">Data Persistence</p>
-                    <p>All recorded registry entries, snapshot files, and security metadata are processed and hosted safely within cloud database environments. Access is stringently gatekept.</p>
-                `
-            },
-            terms: {
-                title: "Terms of Service",
-                html: `
-                    <p class="font-bold text-slate-800 text-base">Organizational Scope & Usage Guidelines</p>
-                    <p>By accessing the Campus Retain portal infrastructure, you agree to comply explicitly with the system parameters established for campus asset verification.</p>
-                    <p class="font-bold text-slate-800 mt-4">User Liabilities</p>
-                    <p>Students must guarantee that all item data, descriptions, and verification files uploaded to the ecosystem are entirely valid and physically accurate. Fabricating data logs is strictly subject to institutional review panels.</p>
-                    <p class="font-bold text-slate-800 mt-4">Property Handling</p>
-                    <p>This application operates as a discovery tracking and matching log engine. The official chain of custody and real-world physical delivery parameters remain with your college's lost-and-found office.</p>
-                `
-            },
-            support: {
-                title: "Help & Support",
-                html: document.getElementById('supportTpl').innerHTML
+        (function syncToggleUi() {
+            var dark = document.documentElement.getAttribute("data-color-mode") === "dark";
+            var sun = document.getElementById("cr-theme-sun");
+            var moon = document.getElementById("cr-theme-moon");
+            var label = document.getElementById("cr-theme-label");
+            if (sun && moon) {
+                sun.style.display = dark ? "block" : "none";
+                moon.style.display = dark ? "none" : "block";
             }
-        };
-
-        function openLegalModal(documentKey) {
-            const data = legalContent[documentKey];
-            if (!data) return;
-
-            document.getElementById('modalTitle').innerText = data.title;
-            document.getElementById('modalContent').innerHTML = data.html;
-            
-            const modal = document.getElementById('legalModal');
-            modal.classList.remove('hidden');
-        }
-
-        function closeLegalModal() {
-            document.getElementById('legalModal').classList.add('hidden');
-        }
+            if (label) label.textContent = dark ? "Light" : "Dark";
+        })();
 
         function switchToForgotMode() {
             const form = document.getElementById('authForm');
@@ -212,31 +117,26 @@
             const btnText = document.getElementById('btnText');
             const headerTitle = document.getElementById('headerTitle');
             const headerSubtitle = document.getElementById('headerSubtitle');
-            
+
             form.action = "/forgot-password";
             passwordContainer.style.display = "none";
             document.getElementById('loginPassword').required = false;
-            
-            headerTitle.innerText = "Recovery Console";
-            headerSubtitle.innerText = "Request Verification Token";
-            btnText.innerText = "Send Verification OTP";
-            
-            if(!document.getElementById('backToLoginBtn')) {
+
+            headerTitle.innerText = "Reset password";
+            headerSubtitle.innerText = "Request 6-digit verification code";
+            btnText.innerText = "Send reset code";
+
+            if (!document.getElementById('backToLoginBtn')) {
                 const returnLink = document.createElement('button');
                 returnLink.type = "button";
                 returnLink.id = "backToLoginBtn";
-                returnLink.className = "w-full text-center text-xs font-bold text-slate-400 hover:text-slate-600 mt-4 transition block focus:outline-none";
-                returnLink.innerText = "← Cancel and Return to Login";
+                returnLink.className = "w-full text-center text-xs font-medium mt-3 block focus:outline-none hover:underline";
+                returnLink.style.color = "var(--text-secondary)";
+                returnLink.innerText = "\u2190 Back to sign in";
                 returnLink.onclick = () => location.reload();
                 form.appendChild(returnLink);
             }
         }
-    </script>
-
-    <!-- Vercel Production Web Traffic Analytics Engine Integration -->
-    <script type="module">
-        import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1/dist/index.mjs';
-        inject();
     </script>
 </body>
 </html>

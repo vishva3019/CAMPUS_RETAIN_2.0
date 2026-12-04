@@ -136,10 +136,10 @@ function ClaimCard({ c, reload, highlight, autoOpen = false }: { c: MyClaim; rel
         <Timeline c={c} />
         {c.finder && (
           <button onClick={() => setNote(true)}
-            className="mt-4 flex w-full items-center gap-3 rounded-xl border border-indigo-100 bg-gradient-to-r from-sky-50 to-indigo-50 px-4 py-3 text-left transition hover:border-indigo-300 dark:border-indigo-500/20 dark:from-sky-500/10 dark:to-indigo-500/10">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 text-white"><Send className="size-4" aria-hidden /></span>
-            <span className="min-w-0"><span className="block text-sm font-bold text-indigo-900 dark:text-indigo-100">See who found it</span>
-              <span className="block truncate text-xs text-indigo-700/80 dark:text-indigo-300">{c.finder.name}{c.finder.email || c.finder.phone ? " · contact details" : ""}</span></span>
+            className="mt-4 flex w-full items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--accent-tint)] px-4 py-3 text-left transition hover:border-[var(--accent-primary)]">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--accent-primary)] text-[var(--accent-contrast)]"><Send className="size-4" aria-hidden /></span>
+            <span className="min-w-0"><span className="block text-sm font-bold text-[var(--text-primary)]">See who found it</span>
+              <span className="block truncate text-xs text-[var(--text-secondary)]">{c.finder.name}{c.finder.email || c.finder.phone ? " · contact details" : ""}</span></span>
           </button>
         )}
         {c.stage === "under_review" && <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">Staff are checking your proof against details only they can see. You'll be notified when they decide.</p>}

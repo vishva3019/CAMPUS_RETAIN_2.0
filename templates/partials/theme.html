@@ -1,28 +1,99 @@
-{# Mist & Sapphire theme for the classic (server-rendered) pages. Remaps the colour
-   names these pages use onto the same sapphire blue and cool slate as the React app. #}
+{# Shared Light/Dark token bridge for classic server-rendered auth & fallback screens. #}
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#f3f6fb">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style type="text/tailwindcss">
-@theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
-  --color-ivory: #f3f6fb;
-  --color-brand-50: #eff6ff; --color-brand-100: #dbeafe; --color-brand-200: #bfdbfe; --color-brand-300: #93c5fd;
-  --color-brand-400: #60a5fa; --color-brand-500: #3b82f6; --color-brand-600: #2563eb; --color-brand-700: #1d4ed8;
-  --color-brand-800: #1e40af; --color-brand-900: #1e3a8a; --color-brand-950: #172554;
-  --color-violet-50: #eff6ff; --color-violet-100: #dbeafe; --color-violet-200: #bfdbfe; --color-violet-300: #93c5fd;
-  --color-violet-400: #60a5fa; --color-violet-500: #3b82f6; --color-violet-600: #2563eb; --color-violet-700: #1d4ed8;
-  --color-violet-800: #1e40af; --color-violet-900: #1e3a8a; --color-violet-950: #172554;
-  --color-indigo-50: #eff6ff; --color-indigo-100: #dbeafe; --color-indigo-200: #bfdbfe; --color-indigo-300: #93c5fd;
-  --color-indigo-400: #60a5fa; --color-indigo-500: #3b82f6; --color-indigo-600: #2563eb; --color-indigo-700: #1d4ed8;
-  --color-indigo-800: #1e40af; --color-indigo-900: #1e3a8a; --color-indigo-950: #172554;
-  --color-purple-50: #eff6ff; --color-purple-100: #dbeafe; --color-purple-500: #3b82f6; --color-purple-600: #2563eb; --color-purple-700: #1d4ed8;
-  --color-cyan-300: #93c5fd; --color-cyan-400: #60a5fa; --color-cyan-500: #3b82f6; --color-cyan-600: #2563eb; --color-cyan-950: #172554;
-  --color-stone-50: #f8fafc; --color-stone-100: #f1f5f9; --color-stone-200: #e2e8f0; --color-stone-300: #cbd5e1; --color-stone-400: #94a3b8; --color-stone-500: #64748b; --color-stone-600: #475569; --color-stone-700: #334155; --color-stone-800: #1e293b; --color-stone-900: #0f172a; --color-stone-950: #020617;
-  --color-fuchsia-500: #3b82f6; --color-fuchsia-600: #2563eb;
-}
-body { font-family: var(--font-sans); }
-h1, h2, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
-@media (max-width: 639px) { input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; } }
+<meta name="theme-color" content="#F6F5F0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem("cr_color_mode");
+      var mode = (saved === "dark" || saved === "light")
+        ? saved
+        : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      var root = document.documentElement;
+      root.setAttribute("data-color-mode", mode);
+      root.classList.toggle("dark", mode === "dark");
+    } catch (e) {}
+  })();
+  function toggleCrColorMode() {
+    var root = document.documentElement;
+    var next = root.getAttribute("data-color-mode") === "dark" ? "light" : "dark";
+    root.setAttribute("data-color-mode", next);
+    root.classList.toggle("dark", next === "dark");
+    try { localStorage.setItem("cr_color_mode", next); } catch (e) {}
+    var sun = document.getElementById("cr-theme-sun");
+    var moon = document.getElementById("cr-theme-moon");
+    var label = document.getElementById("cr-theme-label");
+    if (sun && moon) {
+      sun.style.display = next === "dark" ? "block" : "none";
+      moon.style.display = next === "dark" ? "none" : "block";
+    }
+    if (label) {
+      label.textContent = next === "dark" ? "Light" : "Dark";
+    }
+  }
+</script>
+<style>
+  :root {
+    --font-ui: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-editorial: "DM Serif Display", Georgia, serif;
+    --font-code: "JetBrains Mono", ui-monospace, monospace;
+    --bg-primary: #F6F5F0;
+    --bg-secondary: #FFFFFF;
+    --text-primary: #202522;
+    --text-secondary: #777B74;
+    --accent-primary: #365744;
+    --accent-hover: #2B4636;
+    --accent-contrast: #FFFFFF;
+    --accent-tint: rgba(54, 87, 68, 0.11);
+    --border-color: #E4E1D9;
+    --surface-soft: #EFEEE7;
+  }
+  :root[data-color-mode="dark"], :root.dark {
+    --bg-primary: #171A18;
+    --bg-secondary: #202521;
+    --text-primary: #F2F1EB;
+    --text-secondary: #A5AAA1;
+    --accent-primary: #8FAF96;
+    --accent-hover: #A2C0A8;
+    --accent-contrast: #121814;
+    --accent-tint: rgba(143, 175, 150, 0.16);
+    --border-color: #343C35;
+    --surface-soft: #252D27;
+  }
+  :root[data-role-theme="admin"] {
+    --bg-primary: #F1F4F6;
+    --bg-secondary: #FFFFFF;
+    --text-primary: #202B35;
+    --text-secondary: #687785;
+    --accent-primary: #287B78;
+    --accent-hover: #1E615F;
+    --accent-contrast: #FFFFFF;
+    --accent-tint: rgba(40, 123, 120, 0.12);
+    --border-color: #DCE3E8;
+    --surface-soft: #E9EEF1;
+  }
+  :root[data-role-theme="admin"][data-color-mode="dark"],
+  :root.dark[data-role-theme="admin"] {
+    --bg-primary: #161E25;
+    --bg-secondary: #202B34;
+    --text-primary: #E9EFF3;
+    --text-secondary: #A2AFBA;
+    --accent-primary: #69B7AE;
+    --accent-hover: #82C7BF;
+    --accent-contrast: #0D161A;
+    --accent-tint: rgba(105, 183, 174, 0.16);
+    --border-color: #35424C;
+    --surface-soft: #19232C;
+  }
+  body {
+    font-family: var(--font-ui);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  @media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+  }
 </style>

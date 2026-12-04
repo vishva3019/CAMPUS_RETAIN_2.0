@@ -11,12 +11,12 @@ import { Alert, AuthShell, CollegeCard, CollegeEmailField, GhostButton, Password
 
 type Mode = "signin" | "verify" | "forgot" | "reset";
 
-export function SignIn() {
+export function SignIn({ initialMode = "signin" }: { initialMode?: "signin" | "forgot" }) {
   const params = new URLSearchParams(window.location.search);
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [college, setCollege] = useState<OnboardCollege | null>(null);
-  const [mode, setMode] = useState<Mode>("signin");
+  const [mode, setMode] = useState<Mode>(params.get("mode") === "forgot" ? "forgot" : initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
@@ -137,12 +137,26 @@ export function SignIn() {
                               error={touched ? emailErr : null} onBlur={() => setTouched(true)} />
                             {mode === "signin" && (
                               <>
-                                <div>
-                                  <PasswordField label="Password" value={password} onChange={setPassword} autoComplete="current-password" min={boot.password_min} />
-                                  <div className="mt-2 text-right">
-                                    <button type="button" onClick={() => { setMode("forgot"); setError(null); }} className="py-2 text-sm font-medium text-[var(--accent-primary)] hover:underline">Forgot password?</button>
-                                  </div>
-                                </div>
+                                <PasswordField
+                                  label="Password"
+                                  labelRight={
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setMode("forgot");
+                                        setError(null);
+                                        setNotice(null);
+                                      }}
+                                      className="text-xs font-semibold text-[var(--accent-primary)] hover:underline"
+                                    >
+                                      Forgot password?
+                                    </button>
+                                  }
+                                  value={password}
+                                  onChange={setPassword}
+                                  autoComplete="current-password"
+                                  min={boot.password_min}
+                                />
                                 <label htmlFor={rememberId} className="flex cursor-pointer items-start gap-3 text-sm text-[var(--text-secondary)]">
                                   <input id={rememberId} type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)}
                                     className="mt-0.5 size-4 rounded border-[var(--border-color)] accent-[var(--accent-primary)]" />
@@ -151,6 +165,21 @@ export function SignIn() {
                               </>
                             )}
                           </motion.div>
+                        )}
+                        {!college && mode === "signin" && (
+                          <div className="text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMode("forgot");
+                                setError(null);
+                                setNotice(null);
+                              }}
+                              className="text-xs font-semibold text-[var(--accent-primary)] hover:underline"
+                            >
+                              Forgot password?
+                            </button>
+                          </div>
                         )}
                         {notice && <Alert tone="success">{notice}</Alert>}
                         {error && <Alert>{error}</Alert>}

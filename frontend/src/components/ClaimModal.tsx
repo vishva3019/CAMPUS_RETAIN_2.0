@@ -58,7 +58,7 @@ export function ClaimModal({ item, onClose, onDone, endpoint = "/api/claim", not
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <p className="text-sm text-[var(--text-secondary)]">Claims are sent from <strong className="text-[var(--text-primary)]">{session.user.email}</strong>.</p>
-          {note && <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-500/10 dark:text-sky-200">{note}</p>}
+          {note && <p className="rounded-xl bg-[var(--status-info-bg)] p-3 text-sm text-[var(--status-info-fg)]">{note}</p>}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Student ID / USN"><Input name="student_id" required maxLength={50} autoComplete="off" defaultValue={session.user.student_id ?? ""} /></Field>
             <Field label="Phone (optional)"><Input name="phone" type="tel" maxLength={20} autoComplete="tel" /></Field>

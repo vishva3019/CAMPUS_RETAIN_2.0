@@ -262,7 +262,7 @@ export function ReportModal({ open, onClose, onDone, initialKind, match, skipCho
             </Field>
           )}
           {found && (
-            <p className="rounded-xl bg-indigo-50 px-3 py-2.5 text-xs text-indigo-900 dark:bg-indigo-500/10 dark:text-indigo-200">
+            <p className="rounded-xl border border-[var(--border-color)] bg-[var(--accent-tint)] px-3 py-2.5 text-xs text-[var(--text-primary)]">
               When staff approve someone's claim, the owner sees your name, email and phone so they can thank you. Nobody sees them before that.
             </p>
           )}
@@ -323,10 +323,14 @@ export function ReportModal({ open, onClose, onDone, initialKind, match, skipCho
 
       {step === "done" && result && (
         <div className="text-center">
-          <CheckCircle2 className="mx-auto size-14 text-brand-600" aria-hidden />
-          <p className="mt-3 text-lg font-semibold text-stone-900 dark:text-stone-100">{found ? "Thanks for reporting it!" : "Your lost report is live"}</p>
-          <p className="mt-1 text-sm text-stone-500">Reference <strong className="font-mono text-stone-800 dark:text-stone-200">{result.ref}</strong> · saved in My activity</p>
-          <p className="mx-auto mt-4 max-w-sm text-sm text-stone-600 dark:text-stone-300">
+          <div className="mx-auto grid size-16 place-items-center rounded-full bg-[var(--accent-tint)] text-[var(--accent-primary)] ring-8 ring-[var(--accent-tint)]/40">
+            <CheckCircle2 className="size-9" aria-hidden />
+          </div>
+          <p className="mt-4 text-lg font-semibold text-[var(--text-primary)]">{found ? "Thanks for reporting it!" : "Your lost report is live"}</p>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Reference <strong className="rounded-md bg-[var(--surface-soft)] px-2 py-0.5 font-mono text-[var(--text-primary)]">{result.ref}</strong> · saved in My reports
+          </p>
+          <p className="mx-auto mt-4 max-w-sm text-sm text-[var(--text-secondary)]">
             {found
               ? (match || result.owners_alerted > 0
                 ? `We've told ${match ? "the person who lost it" : result.owners_alerted === 1 ? "a student who reported losing something similar" : `${result.owners_alerted} students who reported losing something similar`}.`
@@ -335,18 +339,20 @@ export function ReportModal({ open, onClose, onDone, initialKind, match, skipCho
               : "We'll notify you if someone reports finding something that matches."}
           </p>
           {!found && result.suggestions.length > 0 && (
-            <div className="mt-5 rounded-2xl border border-brand-200 bg-brand-50/60 p-4 text-left dark:border-brand-500/30 dark:bg-brand-500/10">
-              <p className="text-sm font-semibold text-brand-900 dark:text-brand-200">Already found? These look similar:</p>
+            <div className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-soft)] p-4 text-left">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Already found? These look similar:</p>
               <ul className="mt-2 space-y-1.5 text-sm">
                 {result.suggestions.map((s) => (
-                  <li key={s.id}><Link to={`/?item=${s.id}`} onClick={onClose} className="font-semibold text-brand-800 underline dark:text-brand-300">{s.name}</Link>
-                    <span className="text-stone-500"> · {s.location} · {dateLabel(s.reported_at)}</span></li>
+                  <li key={s.id}>
+                    <Link to={`/?item=${s.id}`} onClick={onClose} className="font-semibold text-[var(--accent-primary)] underline">{s.name}</Link>
+                    <span className="text-[var(--text-secondary)]"> · {s.location} · {dateLabel(s.reported_at)}</span>
+                  </li>
                 ))}
               </ul>
             </div>
           )}
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            <Link to="/activity?tab=reports" onClick={onClose} className="inline-flex flex-1 items-center justify-center rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200">View in My activity</Link>
+            <Link to="/reports" onClick={onClose} className="inline-flex flex-1 items-center justify-center rounded-xl border border-[var(--border-color)] bg-[var(--surface-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-primary)]">View in My reports</Link>
             <Button className="flex-1" onClick={onClose}>Done</Button>
           </div>
         </div>

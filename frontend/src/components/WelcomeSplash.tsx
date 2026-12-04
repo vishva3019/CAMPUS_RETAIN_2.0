@@ -44,16 +44,16 @@ export function WelcomeSplash({ session, onDone }: { session: Session; onDone: (
       {phase < 4 && (
         <motion.div key="splash" role="dialog" aria-modal="true" aria-label={`Hello, ${name}. Welcome back.`}
           onClick={onDone} initial={{ opacity: 1 }} exit={{ opacity: 0, y: -40 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-[100] grid cursor-pointer place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_top,#ffffff_0%,#eef3fb_45%,#dfe9f7_100%)] dark:bg-[radial-gradient(ellipse_at_top,#0f1a33_0%,#0a1224_60%,#060b17_100%)]">
-          <span className="pointer-events-none absolute -left-32 -top-32 size-[30rem] rounded-full bg-brand-200/60 blur-3xl dark:bg-brand-600/20" aria-hidden />
-          <span className="pointer-events-none absolute -bottom-40 -right-32 size-[30rem] rounded-full bg-cyan-200/50 blur-3xl dark:bg-cyan-500/10" aria-hidden />
+          className="fixed inset-0 z-[100] grid cursor-pointer place-items-center overflow-hidden bg-[var(--bg-primary)]">
+          <span className="pointer-events-none absolute -left-32 -top-32 size-[30rem] rounded-full bg-[var(--accent-tint)] opacity-60 blur-3xl" aria-hidden />
+          <span className="pointer-events-none absolute -bottom-40 -right-32 size-[30rem] rounded-full bg-[var(--surface-soft)] opacity-70 blur-3xl" aria-hidden />
 
           <div className="relative flex flex-col items-center px-6 text-center">
             {/* The scene: items scatter, get found, fly home */}
             <div className="relative grid size-56 place-items-center sm:size-64" aria-hidden>
               {!reduce && ITEMS.map((it, i) => (
                 <motion.span key={i}
-                  className="absolute grid size-12 place-items-center rounded-2xl border border-brand-100 bg-white text-brand-700 shadow-lg shadow-brand-900/10 dark:border-brand-500/20 dark:bg-stone-900 dark:text-brand-300 sm:size-14"
+                  className="absolute grid size-12 place-items-center rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--accent-primary)] shadow-lg sm:size-14"
                   initial={{ opacity: 0, x: it.x * 14, y: it.y * 12, rotate: it.r * 2, scale: 0.6 }}
                   animate={gathered
                     ? { opacity: 0, x: 0, y: 0, rotate: 0, scale: 0.3 }
@@ -67,7 +67,7 @@ export function WelcomeSplash({ session, onDone }: { session: Session; onDone: (
 
               {/* Magnifying glass sweeps over the items */}
               {!reduce && (
-                <motion.span className="absolute grid size-20 place-items-center rounded-full border-4 border-brand-600 bg-white/40 text-brand-700 shadow-xl backdrop-blur-sm dark:bg-white/5 dark:text-brand-300"
+                <motion.span className="absolute grid size-20 place-items-center rounded-full border-4 border-[var(--accent-primary)] bg-[var(--bg-secondary)]/60 text-[var(--accent-primary)] shadow-xl backdrop-blur-sm"
                   initial={{ opacity: 0, x: -120, y: 60, scale: 0.6 }}
                   animate={phase === 1 ? { opacity: 1, x: [-110, 100, -40, 0], y: [60, -50, 40, 0], scale: 1 } : { opacity: 0, scale: 0.6, x: 0, y: 0 }}
                   transition={phase === 1 ? { duration: 1.1, ease: "easeInOut" } : { duration: 0.3 }}>
@@ -76,11 +76,11 @@ export function WelcomeSplash({ session, onDone }: { session: Session; onDone: (
               )}
 
               {/* Home: everything returned */}
-              <motion.span className="absolute grid size-24 place-items-center rounded-[1.75rem] bg-brand-700 text-white shadow-2xl shadow-brand-900/30 sm:size-28"
+              <motion.span className="absolute grid size-24 place-items-center rounded-[1.75rem] bg-[var(--accent-primary)] text-[var(--accent-contrast)] shadow-2xl sm:size-28"
                 initial={{ scale: reduce ? 1 : 0, rotate: reduce ? 0 : -20 }}
                 animate={gathered || reduce ? { scale: 1, rotate: 0 } : { scale: 0, rotate: -20 }}
                 transition={{ type: "spring", stiffness: 260, damping: 16, delay: reduce ? 0 : 0.35 }}>
-                <motion.span className="absolute inset-0 rounded-[1.75rem] bg-brand-500" aria-hidden
+                <motion.span className="absolute inset-0 rounded-[1.75rem] bg-[var(--accent-secondary)]" aria-hidden
                   animate={gathered && !reduce ? { scale: [1, 1.5], opacity: [0.5, 0] } : { opacity: 0 }}
                   transition={{ duration: 1.1, delay: 0.6, repeat: 1 }} />
                 <Check className="relative size-12 sm:size-14" strokeWidth={3} aria-hidden />
@@ -88,29 +88,29 @@ export function WelcomeSplash({ session, onDone }: { session: Session; onDone: (
             </div>
 
             {/* Hello, name */}
-            <motion.h1 className="mt-6 text-4xl font-extrabold tracking-tight text-stone-900 sm:text-6xl dark:text-white"
+            <motion.h1 className="mt-6 text-4xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-6xl"
               initial={{ opacity: 0, y: 24 }} animate={phase >= 3 ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-              Hello, <span className="text-brand-700 dark:text-brand-400">{name}</span>!
+              Hello, <span className="text-[var(--accent-primary)]">{name}</span>!
               <motion.span className="ml-2 inline-block origin-[70%_70%]" aria-hidden
                 animate={phase >= 3 && !reduce ? { rotate: [0, 18, -8, 18, 0] } : {}} transition={{ duration: 1.2, delay: 0.3 }}>👋</motion.span>
             </motion.h1>
-            <motion.p className="mt-3 max-w-md text-base text-stone-600 sm:text-lg dark:text-stone-300"
+            <motion.p className="mt-3 max-w-md text-base text-[var(--text-secondary)] sm:text-lg"
               initial={{ opacity: 0, y: 14 }} animate={phase >= 3 ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
               transition={{ duration: 0.6, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}>
               Welcome back to {college} Lost &amp; Found. Let's get things back where they belong.
             </motion.p>
-            <motion.p className="mt-2 text-sm font-medium text-stone-500 sm:hidden" initial={{ opacity: 0 }} animate={{ opacity: phase >= 1 && phase < 3 ? 1 : 0 }}>
+            <motion.p className="mt-2 text-sm font-medium text-[var(--text-secondary)] sm:hidden" initial={{ opacity: 0 }} animate={{ opacity: phase >= 1 && phase < 3 ? 1 : 0 }}>
               Finding things for you…
             </motion.p>
           </div>
 
           {/* Progress + skip */}
           <div className="absolute inset-x-0 bottom-8 flex flex-col items-center gap-3">
-            <div className="h-1 w-40 overflow-hidden rounded-full bg-brand-100 dark:bg-white/10" aria-hidden>
-              <motion.div className="h-full bg-brand-600" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: reduce ? 1.4 : 4.8, ease: "linear" }} />
+            <div className="h-1 w-40 overflow-hidden rounded-full bg-[var(--border-color)]" aria-hidden>
+              <motion.div className="h-full bg-[var(--accent-primary)]" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: reduce ? 1.4 : 4.8, ease: "linear" }} />
             </div>
-            <button onClick={(e) => { e.stopPropagation(); onDone(); }} className="rounded-full px-4 py-2 text-sm font-semibold text-stone-500 hover:text-brand-700 dark:text-stone-400">
+            <button onClick={(e) => { e.stopPropagation(); onDone(); }} className="rounded-full px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--accent-primary)]">
               Skip
             </button>
           </div>
